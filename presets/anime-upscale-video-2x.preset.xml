@@ -14,7 +14,7 @@
     <OutputFileNameTemplate>{dir}/{stem}_anime2x</OutputFileNameTemplate>
     <OutputExtension>mp4</OutputExtension>
     <Engine>anime-upscale</Engine>
-    <InvocationMode>batch-output-dir</InvocationMode>
+    <InvocationMode>per-file</InvocationMode>
     <Args>
         <Arg>video</Arg>
         <Arg>--scale</Arg>

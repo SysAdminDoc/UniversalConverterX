@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Preset xmlns="https://universalconverterx.io/preset/v1">
+    <Name>Video denoise/enhance 2x (Real-ESRGAN)</Name>
+    <Folder>AI/Video</Folder>
+    <InputTypes>
+        <Extension>mp4</Extension>
+        <Extension>mkv</Extension>
+        <Extension>mov</Extension>
+        <Extension>m4v</Extension>
+        <Extension>avi</Extension>
+        <Extension>webm</Extension>
+        <Extension>ts</Extension>
+        <Extension>mts</Extension>
+    </InputTypes>
+    <OutputFileNameTemplate>{dir}/{stem}_ai_clean2x</OutputFileNameTemplate>
+    <OutputExtension>mp4</OutputExtension>
+    <Engine>realesrgan</Engine>
+    <InvocationMode>per-file</InvocationMode>
+    <Args>
+        <Arg>upscale-video</Arg>
+        <Arg>--model</Arg>
+        <Arg>realesrgan-x4plus</Arg>
+        <Arg>--scale</Arg>
+        <Arg>2</Arg>
+        <Arg>--crf</Arg>
+        <Arg>18</Arg>
+    </Args>
+</Preset>
