@@ -14,7 +14,6 @@
     <Product>UniversalConverter X</Product>
     <Description>Core library for UniversalConverter X file format conversion</Description>
     <Copyright>Copyright © 2026 SysAdminDoc</Copyright>
-    <Version>2.21.9</Version>
   </PropertyGroup>
 
   <ItemGroup>
