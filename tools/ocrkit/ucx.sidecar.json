@@ -1,0 +1,17 @@
+{
+  "engine": "ocrkit",
+  "tools": [
+    {
+      "id": "tesseract",
+      "executable": "tesseract",
+      "display": "Tesseract OCR",
+      "managed": false
+    },
+    {
+      "id": "ghostscript",
+      "executable": "gswin64c",
+      "display": "Ghostscript",
+      "managed": false
+    }
+  ]
+}
