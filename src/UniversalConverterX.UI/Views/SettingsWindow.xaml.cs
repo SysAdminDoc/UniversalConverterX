@@ -372,15 +372,16 @@ public sealed partial class SettingsWindow : Window
             var hasVersionWarning = tool.IsInstalled
                 && assessment.HasRequirement
                 && !assessment.MeetsMinimum;
+            var description = ToolDescriptionText(tool.Description);
             var statusText = !tool.IsInstalled
-                ? AppLocalizer.Format($"Not installed • {tool.Description}")
+                ? AppLocalizer.Format($"Not installed • {description}")
                 : hasVersionWarning
                     ? assessment.IsExplicitlyRejected
                         ? AppLocalizer.Format($"Security update required: {assessment.DetectedVersion} is blocked")
                         : assessment.VersionKnown
                         ? AppLocalizer.Format($"Security update required: {assessment.DetectedVersion} < {assessment.Requirement!.MinimumVersion}")
                         : AppLocalizer.Format($"Version unverified; requires {assessment.Requirement!.MinimumVersion}+")
-                    : AppLocalizer.Format($"Installed • {tool.Description}");
+                    : AppLocalizer.Format($"Installed • {description}");
             var offlineSource = _toolDownloader?.GetOfflineSource(tool.Id);
             var offlineLabel = AppLocalizer.Format($"Get {tool.Name} on another device");
 
@@ -406,6 +407,27 @@ public sealed partial class SettingsWindow : Window
             });
         }
     }
+
+    /// <summary>
+    /// Core's tool table carries English descriptions. Each one is spelled out
+    /// here so the resource extractor gives it a key; a description Core adds
+    /// later shows in English until it gets a line here.
+    /// </summary>
+    private static string ToolDescriptionText(string? description) => description switch
+    {
+        "Video and audio processing" => AppLocalizer.Get("Video and audio processing"),
+        "Image processing and conversion" => AppLocalizer.Get("Image processing and conversion"),
+        "Universal document converter" => AppLocalizer.Get("Universal document converter"),
+        "E-book conversion" => AppLocalizer.Get("E-book conversion"),
+        "Office document conversion" => AppLocalizer.Get("Office document conversion"),
+        "Archive extraction" => AppLocalizer.Get("Archive extraction"),
+        "Vector graphics editor" => AppLocalizer.Get("Vector graphics editor"),
+        "PDF and PostScript processing" => AppLocalizer.Get("PDF and PostScript processing"),
+        "Downloader extractor and update channel" => AppLocalizer.Get("Downloader extractor and update channel"),
+        "JavaScript runtime for full YouTube extraction" => AppLocalizer.Get("JavaScript runtime for full YouTube extraction"),
+        "Pinned Vulkan frame-interpolation runtime" => AppLocalizer.Get("Pinned Vulkan frame-interpolation runtime"),
+        _ => description ?? string.Empty,
+    };
 
     private void SettingsSelection_Changed(object sender, SelectionChangedEventArgs e)
     {

@@ -1236,6 +1236,9 @@
   <data name="Code_01DD280A484425E06F6C" xml:space="preserve">
     <value>colorize engine not built (tools/colorize/build.ps1).</value>
   </data>
+  <data name="Code_01DE0D22E2C2052655D3" xml:space="preserve">
+    <value>PDF and PostScript processing</value>
+  </data>
   <data name="Code_029F609B4FC647E156EC" xml:space="preserve">
     <value>Upscale with Anime4K</value>
   </data>
@@ -1398,6 +1401,9 @@
   <data name="Code_12F66AFDE2063EFC11DA" xml:space="preserve">
     <value>Applied the recommended {0} output profile.</value>
   </data>
+  <data name="Code_13406C24FF6E23C7EE3D" xml:space="preserve">
+    <value>Office document conversion</value>
+  </data>
   <data name="Code_135354C7291A042657AC" xml:space="preserve">
     <value>Open this link on a device with a connection, or scan the code with a phone. Copy the file to this PC, then choose Import file.</value>
   </data>
@@ -1475,6 +1481,9 @@
   </data>
   <data name="Code_1AB9EA963995828E74A1" xml:space="preserve">
     <value>All chapters removed. Saving now will clear the media's chapter table.</value>
+  </data>
+  <data name="Code_1ABAD3CD9652FDAD801D" xml:space="preserve">
+    <value>Vector graphics editor</value>
   </data>
   <data name="Code_1AC877BD067F489F0B4F" xml:space="preserve">
     <value>A previous rename was interrupted after {0} file(s). Undo to restore the original names.</value>
@@ -1575,6 +1584,9 @@
   <data name="Code_22BA9506ACBE74D8056F" xml:space="preserve">
     <value>Converting to {0}</value>
   </data>
+  <data name="Code_22F40B46DD28B99D6C8A" xml:space="preserve">
+    <value>JavaScript runtime for full YouTube extraction</value>
+  </data>
   <data name="Code_234526BACAE885D8FDFF" xml:space="preserve">
     <value>{0} model(s) discovered.</value>
   </data>
@@ -1622,6 +1634,9 @@
   </data>
   <data name="Code_2753EA3D8C34EBFD8E6E" xml:space="preserve">
     <value>Queue URLs to download video, audio, and subtitles locally.</value>
+  </data>
+  <data name="Code_279576D96C126AB9B7C3" xml:space="preserve">
+    <value>E-book conversion</value>
   </data>
   <data name="Code_27958C5373470611D008" xml:space="preserve">
     <value>Tool downloading is not available. Please install tools manually.</value>
@@ -1820,6 +1835,9 @@
   </data>
   <data name="Code_37917F2C1CB69CCE4D0B" xml:space="preserve">
     <value>Review the exact FFmpeg arguments. Turn on editing only when this invocation needs a manual override.</value>
+  </data>
+  <data name="Code_37B2C8BAE858604B0BB5" xml:space="preserve">
+    <value>Archive extraction</value>
   </data>
   <data name="Code_38FD4AB26F65C8304FFA" xml:space="preserve">
     <value>Adds a deeper contour with low-mid weight and pitch-safe duration recovery.</value>
@@ -2121,6 +2139,9 @@
   <data name="Code_559BA11EC60CCD0436E8" xml:space="preserve">
     <value>Choose the source language before translation so the local model pair is deterministic.</value>
   </data>
+  <data name="Code_55EE18365C01E9B09A20" xml:space="preserve">
+    <value>Image processing and conversion</value>
+  </data>
   <data name="Code_55EE4DA247B08E54D482" xml:space="preserve">
     <value>Video saved</value>
   </data>
@@ -2276,6 +2297,9 @@
   </data>
   <data name="Code_6335A980462028A1477B" xml:space="preserve">
     <value>The model is licensed under {0}. Importing it confirms that you accept that license.</value>
+  </data>
+  <data name="Code_637D6CEB6E304641F893" xml:space="preserve">
+    <value>Pinned Vulkan frame-interpolation runtime</value>
   </data>
   <data name="Code_637F1843812A745F69C8" xml:space="preserve">
     <value>Preset health</value>
@@ -2700,6 +2724,9 @@
   <data name="Code_90845DACAB44F8434FE3" xml:space="preserve">
     <value>Get {0} on another device</value>
   </data>
+  <data name="Code_9132908BA997C30134DB" xml:space="preserve">
+    <value>Universal document converter</value>
+  </data>
   <data name="Code_9145E9FD26526DADE2AF" xml:space="preserve">
     <value>ETA {0:mm\:ss}</value>
   </data>
@@ -2855,6 +2882,9 @@
   </data>
   <data name="Code_A3034154355B8BBA7F5D" xml:space="preserve">
     <value>Ready to transform {0} file(s) as {1} ({2}). Output: {3}.</value>
+  </data>
+  <data name="Code_A35B5D274450C62CE7F2" xml:space="preserve">
+    <value>Downloader extractor and update channel</value>
   </data>
   <data name="Code_A3FAD6AE5E79C739F958" xml:space="preserve">
     <value>Interpolating {0} to {1} FPS with RIFE... ({2}/{3})</value>
@@ -3458,6 +3488,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DBF362D4F210C780513A" xml:space="preserve">
     <value>Copy link</value>
+  </data>
+  <data name="Code_DC33414D2DFEC7FC0592" xml:space="preserve">
+    <value>Video and audio processing</value>
   </data>
   <data name="Code_DCBD3394CF6B9585856B" xml:space="preserve">
     <value>The saved Compressor source file is no longer available.</value>

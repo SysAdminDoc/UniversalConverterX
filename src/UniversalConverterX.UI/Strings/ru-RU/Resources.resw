@@ -1236,6 +1236,9 @@
   <data name="Code_01DD280A484425E06F6C" xml:space="preserve">
     <value>Движок colorize не собран (tools/colorize/build.ps1).</value>
   </data>
+  <data name="Code_01DE0D22E2C2052655D3" xml:space="preserve">
+    <value>Обработка PDF и PostScript</value>
+  </data>
   <data name="Code_029F609B4FC647E156EC" xml:space="preserve">
     <value>Увеличить разрешение через Anime4K</value>
   </data>
@@ -1398,6 +1401,9 @@
   <data name="Code_12F66AFDE2063EFC11DA" xml:space="preserve">
     <value>Применён рекомендуемый профиль вывода {0}.</value>
   </data>
+  <data name="Code_13406C24FF6E23C7EE3D" xml:space="preserve">
+    <value>Конвертация офисных документов</value>
+  </data>
   <data name="Code_135354C7291A042657AC" xml:space="preserve">
     <value>Откройте эту ссылку на устройстве с интернетом или отсканируйте код телефоном. Скопируйте файл на этот компьютер, затем нажмите «Импортировать файл».</value>
   </data>
@@ -1475,6 +1481,9 @@
   </data>
   <data name="Code_1AB9EA963995828E74A1" xml:space="preserve">
     <value>Все главы удалены. При сохранении таблица глав файла будет очищена.</value>
+  </data>
+  <data name="Code_1ABAD3CD9652FDAD801D" xml:space="preserve">
+    <value>Редактор векторной графики</value>
   </data>
   <data name="Code_1AC877BD067F489F0B4F" xml:space="preserve">
     <value>Предыдущее переименование было прервано (обработано файлов: {0}). Отмените его, чтобы вернуть исходные имена.</value>
@@ -1575,6 +1584,9 @@
   <data name="Code_22BA9506ACBE74D8056F" xml:space="preserve">
     <value>Конвертация в {0}</value>
   </data>
+  <data name="Code_22F40B46DD28B99D6C8A" xml:space="preserve">
+    <value>Среда JavaScript для полного извлечения с YouTube</value>
+  </data>
   <data name="Code_234526BACAE885D8FDFF" xml:space="preserve">
     <value>Найдено моделей: {0}.</value>
   </data>
@@ -1622,6 +1634,9 @@
   </data>
   <data name="Code_2753EA3D8C34EBFD8E6E" xml:space="preserve">
     <value>Добавьте URL в очередь, чтобы скачать видео, аудио и субтитры на компьютер.</value>
+  </data>
+  <data name="Code_279576D96C126AB9B7C3" xml:space="preserve">
+    <value>Конвертация электронных книг</value>
   </data>
   <data name="Code_27958C5373470611D008" xml:space="preserve">
     <value>Скачивание инструментов недоступно. Установите инструменты вручную.</value>
@@ -1820,6 +1835,9 @@
   </data>
   <data name="Code_37917F2C1CB69CCE4D0B" xml:space="preserve">
     <value>Проверьте точные аргументы FFmpeg. Включайте редактирование, только если для этого запуска нужна ручная правка.</value>
+  </data>
+  <data name="Code_37B2C8BAE858604B0BB5" xml:space="preserve">
+    <value>Распаковка архивов</value>
   </data>
   <data name="Code_38FD4AB26F65C8304FFA" xml:space="preserve">
     <value>Добавляет глубины интонационному контуру, усиливает нижнюю середину и восстанавливает длительность без сдвига высоты тона.</value>
@@ -2121,6 +2139,9 @@
   <data name="Code_559BA11EC60CCD0436E8" xml:space="preserve">
     <value>Перед переводом выберите исходный язык, чтобы пара локальных моделей определялась однозначно.</value>
   </data>
+  <data name="Code_55EE18365C01E9B09A20" xml:space="preserve">
+    <value>Обработка и конвертация изображений</value>
+  </data>
   <data name="Code_55EE4DA247B08E54D482" xml:space="preserve">
     <value>Видео сохранено</value>
   </data>
@@ -2276,6 +2297,9 @@
   </data>
   <data name="Code_6335A980462028A1477B" xml:space="preserve">
     <value>Модель распространяется по лицензии {0}. Импортируя её, вы подтверждаете, что принимаете эту лицензию.</value>
+  </data>
+  <data name="Code_637D6CEB6E304641F893" xml:space="preserve">
+    <value>Среда интерполяции кадров на Vulkan с закреплённой версией</value>
   </data>
   <data name="Code_637F1843812A745F69C8" xml:space="preserve">
     <value>Состояние пресетов</value>
@@ -2700,6 +2724,9 @@
   <data name="Code_90845DACAB44F8434FE3" xml:space="preserve">
     <value>Получить {0} на другом устройстве</value>
   </data>
+  <data name="Code_9132908BA997C30134DB" xml:space="preserve">
+    <value>Универсальный конвертер документов</value>
+  </data>
   <data name="Code_9145E9FD26526DADE2AF" xml:space="preserve">
     <value>Осталось {0:mm\:ss}</value>
   </data>
@@ -2855,6 +2882,9 @@
   </data>
   <data name="Code_A3034154355B8BBA7F5D" xml:space="preserve">
     <value>Готово к преобразованию (файлов: {0}) в стиле {1} ({2}). Вывод: {3}.</value>
+  </data>
+  <data name="Code_A35B5D274450C62CE7F2" xml:space="preserve">
+    <value>Загрузчик, извлечение видео и канал обновлений</value>
   </data>
   <data name="Code_A3FAD6AE5E79C739F958" xml:space="preserve">
     <value>Интерполяция {0} до {1} кадр/с с помощью RIFE... ({2}/{3})</value>
@@ -3458,6 +3488,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DBF362D4F210C780513A" xml:space="preserve">
     <value>Копировать ссылку</value>
+  </data>
+  <data name="Code_DC33414D2DFEC7FC0592" xml:space="preserve">
+    <value>Обработка видео и аудио</value>
   </data>
   <data name="Code_DCBD3394CF6B9585856B" xml:space="preserve">
     <value>Сохранённый исходный файл компрессора больше недоступен.</value>
