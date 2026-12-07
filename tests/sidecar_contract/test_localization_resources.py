@@ -100,6 +100,38 @@ class LocalizationResourceTests(unittest.TestCase):
                 if leaked_code.search(value))
             self.assertFalse(leaked, f"{locale}:\n" + "\n".join(leaked[:20]))
 
+    def test_every_shipped_catalog_is_registered_and_selectable(self) -> None:
+        shipped = sorted(
+            path.name for path in extractor.STRINGS_ROOT.iterdir()
+            if (path / "Resources.resw").is_file())
+        self.assertEqual(sorted(extractor.LOCALES), shipped)
+
+        settings_code = (extractor.UI_ROOT / "Views" / "SettingsWindow.xaml.cs").read_text(
+            encoding="utf-8-sig")
+        tags_match = re.search(r"LanguageTags\s*=\s*\[([^\]]*)\]", settings_code)
+        self.assertIsNotNone(tags_match)
+        language_tags = re.findall(r'"([^"]*)"', tags_match.group(1))
+
+        settings_xaml = (extractor.UI_ROOT / "Views" / "SettingsWindow.xaml").read_text(
+            encoding="utf-8-sig")
+        combo = re.search(
+            r'x:Name="LanguageComboBox".*?</ComboBox>', settings_xaml, re.DOTALL)
+        self.assertIsNotNone(combo)
+        # The saved language is the tag at the picked index, so the two lists
+        # must stay the same length and order.
+        self.assertEqual(len(language_tags), combo.group(0).count("<ComboBoxItem"))
+
+        app_code = (extractor.UI_ROOT / "App.xaml.cs").read_text(encoding="utf-8-sig")
+        override = re.search(
+            r"ApplyLanguageOverride\(.*?new HashSet<string>\([^)]*\)\s*\{(.*?)\};",
+            app_code, re.DOTALL)
+        self.assertIsNotNone(override)
+        accepted = set(re.findall(r'"([^"]*)"', override.group(1)))
+
+        for locale in extractor.LOCALES:
+            self.assertIn(locale, language_tags, "missing from the Settings language list")
+            self.assertIn(locale, accepted, "the app would ignore this saved language")
+
     def test_nonempty_imperative_display_assignments_use_localizer(self) -> None:
         """Keep runtime copy on the resource path; empty clears are intentional."""
         # Item-list StatusText/StatusMessage values are a deliberately narrow

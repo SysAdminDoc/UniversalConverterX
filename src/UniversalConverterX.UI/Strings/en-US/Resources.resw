@@ -7120,6 +7120,9 @@ libx264
   <data name="SettingsWindow_LanguageRestartNote.Text" xml:space="preserve">
     <value>Language changes apply after restarting the app.</value>
   </data>
+  <data name="SettingsWindow_LanguageRussian.Content" xml:space="preserve">
+    <value>Russian</value>
+  </data>
   <data name="SettingsWindow_LanguageSpanish.Content" xml:space="preserve">
     <value>Spanish</value>
   </data>

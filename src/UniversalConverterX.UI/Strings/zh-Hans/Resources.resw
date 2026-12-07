@@ -7114,6 +7114,9 @@ libx264
   <data name="SettingsWindow_LanguageRestartNote.Text" xml:space="preserve">
     <value>重新启动应用程序后应用语言修改。</value>
   </data>
+  <data name="SettingsWindow_LanguageRussian.Content" xml:space="preserve">
+    <value>俄语</value>
+  </data>
   <data name="SettingsWindow_LanguageSpanish.Content" xml:space="preserve">
     <value>Spanish</value>
   </data>

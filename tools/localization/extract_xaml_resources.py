@@ -17,7 +17,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 UI_ROOT = REPO / "src" / "UniversalConverterX.UI"
 STRINGS_ROOT = UI_ROOT / "Strings"
-LOCALES = ("en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "zh-Hans")
+LOCALES = ("en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "ru-RU", "zh-Hans")
 CODE_RESOURCES = {
     "ConverterPage_QueueSortEstimateButton.Content": "Est. output",
     "Core_ConversionCancelled": "Conversion was cancelled",

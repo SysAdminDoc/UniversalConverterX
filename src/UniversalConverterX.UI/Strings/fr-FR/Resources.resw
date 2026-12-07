@@ -7110,6 +7110,9 @@ SHA-256: {0}</value>
   <data name="SettingsWindow_LanguageRestartNote.Text" xml:space="preserve">
     <value>Les changements de langue s'appliquent après le redémarrage de l'application.</value>
   </data>
+  <data name="SettingsWindow_LanguageRussian.Content" xml:space="preserve">
+    <value>Russe</value>
+  </data>
   <data name="SettingsWindow_LanguageSpanish.Content" xml:space="preserve">
     <value>Espagnol</value>
   </data>

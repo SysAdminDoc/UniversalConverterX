@@ -23,7 +23,8 @@ namespace UniversalConverterX.UI.Views;
 public sealed partial class SettingsWindow : Window
 {
     private const string ReleasesUrl = "https://github.com/SysAdminDoc/UniversalConverterX/releases";
-    private static readonly string[] LanguageTags = ["", "en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "zh-Hans"];
+    // Same order as the LanguageComboBox items in SettingsWindow.xaml.
+    private static readonly string[] LanguageTags = ["", "en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "zh-Hans", "ru-RU"];
 
     private readonly IServiceProvider _serviceProvider;
     private readonly ConverterXOptions _options;

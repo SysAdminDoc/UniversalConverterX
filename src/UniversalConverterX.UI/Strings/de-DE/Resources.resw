@@ -7110,6 +7110,9 @@ SHA-256: {0}</value>
   <data name="SettingsWindow_LanguageRestartNote.Text" xml:space="preserve">
     <value>Sprachänderungen gelten nach dem Neustart der App.</value>
   </data>
+  <data name="SettingsWindow_LanguageRussian.Content" xml:space="preserve">
+    <value>Russisch</value>
+  </data>
   <data name="SettingsWindow_LanguageSpanish.Content" xml:space="preserve">
     <value>Spanisch</value>
   </data>

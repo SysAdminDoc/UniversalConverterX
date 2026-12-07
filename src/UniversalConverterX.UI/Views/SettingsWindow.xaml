@@ -527,6 +527,7 @@
                             <ComboBoxItem x:Uid="SettingsWindow_LanguageSpanish" Content="Spanish"/>
                             <ComboBoxItem x:Uid="SettingsWindow_LanguagePolish" Content="Polish"/>
                             <ComboBoxItem x:Uid="SettingsWindow_LanguageChinese" Content="Simplified Chinese"/>
+                            <ComboBoxItem x:Uid="SettingsWindow_LanguageRussian" Content="Russian"/>
                         </ComboBox>
                         <TextBlock x:Uid="SettingsWindow_LanguageRestartNote"
                                    Text="Language changes apply after restarting the app."

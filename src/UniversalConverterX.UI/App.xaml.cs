@@ -94,7 +94,7 @@ public partial class App : Application
     {
         var supported = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "zh-Hans", "qps-ploc",
+            "en-US", "de-DE", "fr-FR", "es-ES", "pl-PL", "zh-Hans", "ru-RU", "qps-ploc",
         };
         if (string.Equals(Environment.GetEnvironmentVariable("UCX_PSEUDO_LOCALE"), "1", StringComparison.OrdinalIgnoreCase)
             || string.Equals(Environment.GetEnvironmentVariable("UCX_PSEUDO_LOCALE"), "true", StringComparison.OrdinalIgnoreCase))
