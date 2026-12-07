@@ -840,12 +840,16 @@ public class ToolDownloader : IToolDownloader
         }
         else
         {
-            // Legacy tool definitions do not declare an exact artifact. Keep
-            // the existing platform-token selection until each is migrated.
-            var assetPattern = GetAssetPattern(downloadInfo);
-            asset = response.Assets.FirstOrDefault(a =>
-                !string.IsNullOrWhiteSpace(a.Name) &&
-                assetPattern.Any(p => a.Name.Contains(p, StringComparison.OrdinalIgnoreCase)));
+            // These tools put the version in the file name, so the artifact
+            // cannot be declared exactly and is chosen from the release.
+            var selected = SelectReleaseAssetName(
+                response.Assets.Select(a => a.Name),
+                downloadInfo.ExecutableName,
+                _platform,
+                _architecture);
+            asset = selected is null
+                ? null
+                : response.Assets.FirstOrDefault(a => string.Equals(a.Name, selected, StringComparison.Ordinal));
         }
 
         return new ResolvedDownload(
@@ -897,50 +901,130 @@ public class ToolDownloader : IToolDownloader
             .ConfigureAwait(false);
     }
 
-    private static string[] GetAssetPattern(ToolDownloadInfo downloadInfo)
+    /// <summary>
+    /// Picks the release file to install on this PC for a tool whose file
+    /// names carry a version. A file is a candidate only when it names this
+    /// operating system, does not name another one or another processor, and
+    /// is something the installer can unpack. Installers and packages (.msi,
+    /// .pkg, .deb) are never candidates. Zip wins over 7z, then release order.
+    /// </summary>
+    internal static string? SelectReleaseAssetName(
+        IEnumerable<string?> assetNames,
+        string executableName,
+        string platform,
+        string architecture)
     {
-        var patterns = new List<string>();
+        var systemTokens = GetSystemTokens(platform);
+        string? best = null;
+        var bestRank = int.MaxValue;
 
-        if (OperatingSystem.IsWindows())
+        foreach (var name in assetNames)
         {
-            if (_architecture == "x64")
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+
+            var lower = name.ToLowerInvariant();
+            if (NamesAnotherSystem(lower, platform) || !systemTokens.Any(lower.Contains))
+                continue;
+
+            var architectureRank = GetArchitectureRank(lower, platform, architecture);
+            var typeRank = GetInstallableRank(lower, executableName, platform);
+            if (architectureRank < 0 || typeRank < 0)
+                continue;
+
+            var rank = architectureRank + typeRank;
+            if (rank < bestRank)
             {
-                patterns.AddRange(["win64", "win-x64", "windows-x64", "windows64", "win_x64"]);
+                best = name;
+                bestRank = rank;
             }
-            else if (_architecture == "arm64")
-            {
-                patterns.AddRange(["win-arm64", "windows-arm64"]);
-            }
-            patterns.Add("windows");
-            patterns.Add("win");
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            if (_architecture == "x64")
-            {
-                patterns.AddRange(["linux64", "linux-x64", "linux-amd64", "linux_amd64"]);
-            }
-            else if (_architecture == "arm64")
-            {
-                patterns.AddRange(["linux-arm64", "linux-aarch64"]);
-            }
-            patterns.Add("linux");
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            if (_architecture == "arm64")
-            {
-                patterns.AddRange(["macos-arm64", "darwin-arm64", "mac-arm64", "osx-arm64"]);
-            }
-            else
-            {
-                patterns.AddRange(["macos-x64", "darwin-x64", "mac-x64", "osx64"]);
-            }
-            patterns.AddRange(["macos", "darwin", "osx"]);
         }
 
-        return [.. patterns];
+        return best;
     }
+
+    private static string[] GetSystemTokens(string platform) => platform switch
+    {
+        "windows" => ["windows", "win"],
+        "linux" => ["linux"],
+        "macos" => ["macos", "darwin", "osx"],
+        _ => [],
+    };
+
+    // "darwin" contains "win", so a Windows match has to rule the others out first.
+    private static bool NamesAnotherSystem(string lowerName, string platform) => platform switch
+    {
+        "windows" => ContainsAny(lowerName, "linux", "darwin", "macos", "osx", "apple", "android", "freebsd"),
+        "linux" => ContainsAny(lowerName, "windows", "win64", "win32", "msvc", "darwin", "macos", "osx", "apple", "android"),
+        "macos" => ContainsAny(lowerName, "windows", "win64", "win32", "msvc", "linux", "android"),
+        _ => false,
+    };
+
+    // 0 for a file built for this processor or one that names none, 100 for
+    // an x64 file on an ARM64 PC that can emulate it, -1 for anything else.
+    private static int GetArchitectureRank(string lowerName, string platform, string architecture)
+    {
+        var arm64 = ContainsAny(lowerName, "arm64", "aarch64");
+        var arm32 = ContainsAny(lowerName, "armv7", "armhf", "arm32");
+        var x64 = ContainsAny(lowerName, "x86_64", "x86-64", "x64", "amd64", "win64");
+        var x86 = ContainsAny(lowerName, "i686", "i386", "win32", "ia32") || NamesX86Only(lowerName);
+
+        switch (architecture)
+        {
+            case "x64":
+                return arm64 || arm32 || (x86 && !x64) ? -1 : 0;
+            case "arm64":
+                if (arm64)
+                    return 0;
+                if (arm32 || x86)
+                    return -1;
+                if (x64)
+                    return platform is "windows" or "macos" ? 100 : -1;
+                return 0;
+            case "x86":
+                return arm64 || arm32 || x64 ? -1 : 0;
+            default:
+                return 0;
+        }
+    }
+
+    // "x86" on its own, as in jxl-x86-windows.zip, and not the start of x86_64.
+    private static bool NamesX86Only(string lowerName)
+    {
+        var index = lowerName.IndexOf("x86", StringComparison.Ordinal);
+        while (index >= 0)
+        {
+            var after = lowerName.AsSpan(index + 3);
+            var is64 = after.StartsWith("_64") || after.StartsWith("-64") || after.StartsWith("64");
+            var startsWord = index == 0 || !char.IsAsciiLetterOrDigit(lowerName[index - 1]);
+            if (!is64 && startsWord)
+                return true;
+
+            index = lowerName.IndexOf("x86", index + 3, StringComparison.Ordinal);
+        }
+
+        return false;
+    }
+
+    // Lower is better; -1 means the installer cannot use the file at all.
+    private static int GetInstallableRank(string lowerName, string executableName, string platform)
+    {
+        var executable = executableName.ToLowerInvariant();
+        if (lowerName == executable || lowerName == executable + ".exe")
+            return 0;
+        if (lowerName.EndsWith(".zip", StringComparison.Ordinal))
+            return 1;
+        if (lowerName.EndsWith(".7z", StringComparison.Ordinal))
+            return 2;
+
+        var tarball = lowerName.EndsWith(".tar.gz", StringComparison.Ordinal)
+            || lowerName.EndsWith(".tgz", StringComparison.Ordinal)
+            || lowerName.EndsWith(".tar.xz", StringComparison.Ordinal);
+        return tarball && platform != "windows" ? 1 : -1;
+    }
+
+    private static bool ContainsAny(string value, params string[] tokens) =>
+        tokens.Any(token => value.Contains(token, StringComparison.Ordinal));
 
     private async Task<string?> GetLatestVersionAsync(ToolDownloadInfo downloadInfo, CancellationToken cancellationToken)
     {

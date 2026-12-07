@@ -30,6 +30,34 @@ public class ToolDownloaderTests : IDisposable
         "CW3ObwMba6JBapJHuxb/vAheG5vML44eByrbG9GrDaFGx4OI6tDv2EVgGCETlYnAE69GYJapM8tqi1cQegxPkhJ3KdRl0m5yX2bDgih6" +
         "tuAVAZJ785BT6HOfjF72EP+UFQEXBhMBCX0ABwsBAAEjAwEBBV0AEAAADIDCCgFgnQfpAAA=";
 
+    // File names of real releases, in the order GitHub lists them.
+    private static readonly string[] PandocAssets =
+    [
+        "pandoc-3.14-1-amd64.deb", "pandoc-3.14-1-arm64.deb", "pandoc-3.14-arm64-macOS.pkg",
+        "pandoc-3.14-arm64-macOS.zip", "pandoc-3.14-linux-amd64.tar.gz", "pandoc-3.14-linux-arm64.tar.gz",
+        "pandoc-3.14-wasm.zip", "pandoc-3.14-windows-x86_64.msi", "pandoc-3.14-windows-x86_64.zip",
+        "pandoc-3.14-x86_64-macOS.pkg", "pandoc-3.14-x86_64-macOS.zip",
+    ];
+
+    private static readonly string[] ResvgAssets =
+    [
+        "resvg-0.50.0.tar.xz", "resvg-explorer-extension.exe", "resvg-linux-aarch64.tar.gz",
+        "resvg-linux-x86_64.tar.gz", "resvg-macos-aarch64.zip", "resvg-macos-x86_64.zip",
+        "resvg-win-aarch64.zip", "resvg-win-x86_64.zip", "usvg-linux-aarch64.tar.gz",
+        "usvg-linux-x86_64.tar.gz", "usvg-macos-aarch64.zip", "usvg-macos-x86_64.zip",
+        "usvg-win-aarch64.zip", "usvg-win-x86_64.zip",
+    ];
+
+    private static readonly string[] JxlAssets =
+    [
+        "jxl-arm64-windows-static.7z", "jxl-arm64-windows-static.zip", "jxl-arm64-windows.7z",
+        "jxl-arm64-windows.zip", "jxl-debs-amd64-debian-bookworm.tar", "jxl-debs-amd64-debian-sid.tar",
+        "jxl-debs-amd64-debian-trixie.tar", "jxl-debs-amd64-ubuntu-22.04.tar", "jxl-debs-amd64-ubuntu-24.04.tar",
+        "jxl-linux-aarch64-static.tar.lz", "jxl-linux-x86_64-static.tar.lz", "jxl-x64-windows-static.7z",
+        "jxl-x64-windows-static.zip", "jxl-x64-windows.7z", "jxl-x64-windows.zip",
+        "jxl-x86-windows-static.7z", "jxl-x86-windows-static.zip", "jxl-x86-windows.7z", "jxl-x86-windows.zip",
+    ];
+
     private static bool IsWindowsX64 =>
         OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64;
 
@@ -349,6 +377,58 @@ public class ToolDownloaderTests : IDisposable
 
         File.ReadAllBytes(Path.Combine(destination, "portable", "magick.exe"))
             .Should().Equal(Encoding.ASCII.GetBytes("UCX-MAGICK"));
+    }
+
+    [Theory]
+    [InlineData("pandoc", "windows", "x64", "pandoc-3.14-windows-x86_64.zip")]
+    [InlineData("pandoc", "windows", "arm64", "pandoc-3.14-windows-x86_64.zip")]
+    [InlineData("pandoc", "linux", "x64", "pandoc-3.14-linux-amd64.tar.gz")]
+    [InlineData("pandoc", "linux", "arm64", "pandoc-3.14-linux-arm64.tar.gz")]
+    [InlineData("pandoc", "macos", "x64", "pandoc-3.14-x86_64-macOS.zip")]
+    [InlineData("pandoc", "macos", "arm64", "pandoc-3.14-arm64-macOS.zip")]
+    [InlineData("resvg", "windows", "x64", "resvg-win-x86_64.zip")]
+    [InlineData("resvg", "windows", "arm64", "resvg-win-aarch64.zip")]
+    [InlineData("resvg", "linux", "x64", "resvg-linux-x86_64.tar.gz")]
+    [InlineData("resvg", "macos", "arm64", "resvg-macos-aarch64.zip")]
+    [InlineData("cjxl", "windows", "x64", "jxl-x64-windows-static.zip")]
+    [InlineData("cjxl", "windows", "arm64", "jxl-arm64-windows-static.zip")]
+    [InlineData("cjxl", "windows", "x86", "jxl-x86-windows-static.zip")]
+    [InlineData("cjxl", "linux", "x64", null)]
+    public void SelectReleaseAssetName_ShouldPickAFileThisPcCanInstall(
+        string executable,
+        string platform,
+        string architecture,
+        string? expected)
+    {
+        var assets = executable switch
+        {
+            "pandoc" => PandocAssets,
+            "resvg" => ResvgAssets,
+            _ => JxlAssets,
+        };
+
+        ToolDownloader.SelectReleaseAssetName(assets, executable, platform, architecture).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_WhenTheInstallerIsListedFirst_ShouldFetchTheArchive()
+    {
+        Assert.SkipUnless(IsWindowsX64, "The release below is matched for Windows x64.");
+        var payload = CreateZip(("pandoc-3.14/pandoc.exe", [3, 1, 4]));
+        var assets = string.Join(",", PandocAssets.Select(name => $$"""
+            { "name": "{{name}}", "browser_download_url": "https://github.com/jgm/pandoc/releases/download/3.14/{{name}}", "digest": "sha256:{{Sha256(payload)}}" }
+            """));
+        var handler = new CountingHandler($$"""{ "tag_name": "3.14", "assets": [{{assets}}] }""", payload);
+        var downloader = CreateDownloader(handler);
+
+        var result = await downloader.DownloadToolAsync(
+            "pandoc",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        handler.Requests.Should().Contain("https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-windows-x86_64.zip");
+        handler.Requests.Should().NotContain(url => url.EndsWith(".msi", StringComparison.Ordinal));
+        File.ReadAllBytes(ExpectedToolPath("pandoc")).Should().Equal([3, 1, 4]);
     }
 
     public void Dispose()
