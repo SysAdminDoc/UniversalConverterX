@@ -73,18 +73,3 @@ headless player fixtures are available; no remaining UCX guard work is hidden
 behind this entry.
 
 Re-tested 2026-12-07: the bundled FFmpeg 8.1.2 libopus encoder still lists only 48000, 24000, 16000, 12000 and 8000 Hz.
-
----
-
-### Portable mode as the default for the portable ZIP
-
-Portable mode now exists (Settings > Advanced, or a `UniversalConverterX.portable`
-file next to the exe), and every data path, temp folder, model cache and tool
-search follows it. It's off unless the user turns it on, including in the
-portable ZIP.
-
-**Blocker:** a product decision. Shipping the marker inside the portable ZIP
-would make that download fully self-contained out of the box, but people who
-already run the ZIP would start with empty settings, history and tools after
-updating, since nothing is copied from the profile folder. Turning it on needs
-either that call or a one-time "copy my settings over" step first.

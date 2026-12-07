@@ -13,10 +13,11 @@ Actionable work only. Historical and completed roadmap material is archived in C
 - **CLI tool list.** `ucx tools list` and `check` only know 10 tools, while the app's catalog has more. Read both from the same catalog.
 - **Background Remover download errors.** A failed model download shows its message, then the page refresh replaces it with the generic status. Keep the failure text until the next action.
 - **"Search system tools" is half wired.** `SearchSystemTools` only gates `ToolManager` and one `ConverterPage` lookup. Every converter's own lookup (`BaseConverterStrategy.GetExecutablePath` walks the PATH, and LibreOffice, Calibre, Inkscape and Ghostscript list Program Files paths) and `ucx tools check` use the PC's tools regardless; seen with `ucx config set search-system-tools false` on 2026-12-07. Pass the setting into the converters, honor it in the CLI, and add a switch for it in Settings, so a portable copy can stick to its own tools.
+- **Leaving portable mode.** Turning it off goes back to the profile folder's data from before the switch, and the settings and history gathered while portable stay in `data`. Copy them back on the first start after the switch when the profile's copy is older, keeping the profile's files as backups.
 
 ## Localization
 
-- **German and Polish coverage.** About 43% of de-DE and pl-PL strings still fall back to English. Translate the rest with `tools/localization/extract_xaml_resources.py` output as the list.
+- **German and Polish coverage.** About 43% of de-DE and pl-PL strings still fall back to English. Translate the rest with `tools/localization/extract_xaml_resources.py` output as the list. Some machine translations are wrong too, like pl-PL's "Wstępy" for Presets.
 - **Simplified Chinese review.** The zh-Hans strings were machine-assisted. Have a native speaker check the Settings, Toolbox and error texts.
 
 ## Code health
