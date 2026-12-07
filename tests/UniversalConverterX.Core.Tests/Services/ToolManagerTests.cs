@@ -110,6 +110,43 @@ public class ToolManagerTests
     }
 
     [Fact]
+    public async Task GetToolVersionAsync_WhenTheToolIsInstalledAfterTheFirstLookup_ShouldReadItsVersion()
+    {
+        // Any program that answers --version will do. The tar that ships with
+        // Windows stands in for pandoc here.
+        var windowsTar = Path.Combine(Environment.SystemDirectory, "tar.exe");
+        Assert.SkipUnless(
+            OperatingSystem.IsWindows() && File.Exists(windowsTar),
+            "Needs the tar.exe that ships with Windows.");
+        var toolsPath = Path.Combine(Path.GetTempPath(), "ucx-test-tools-late", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var manager = new ToolManager(Options.Create(new ConverterXOptions
+            {
+                ToolsBasePath = toolsPath,
+                SearchSystemTools = false,
+            }));
+            (await manager.GetToolVersionAsync("pandoc", TestContext.Current.CancellationToken)).Should().BeNull();
+
+            Directory.CreateDirectory(Path.Combine(toolsPath, "bin"));
+            File.Copy(windowsTar, Path.Combine(toolsPath, "bin", "pandoc.exe"));
+
+            var version = await manager.GetToolVersionAsync("pandoc", TestContext.Current.CancellationToken);
+            version.Should().NotBeNullOrEmpty();
+            manager.GetAvailableTools().Single(tool => tool.Id == "pandoc").Version.Should().Be(version);
+
+            File.Delete(Path.Combine(toolsPath, "bin", "pandoc.exe"));
+            (await manager.GetToolVersionAsync("pandoc", TestContext.Current.CancellationToken)).Should().BeNull();
+            manager.GetAvailableTools().Single(tool => tool.Id == "pandoc").Version.Should().BeNull();
+        }
+        finally
+        {
+            if (Directory.Exists(toolsPath))
+                Directory.Delete(toolsPath, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task GetToolVersionAsync_ConcurrentCallers_ShouldKeepVersionCacheConsistent()
     {
         var toolNames = new[]

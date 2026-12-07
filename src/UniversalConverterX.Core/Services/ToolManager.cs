@@ -85,16 +85,17 @@ public class ToolManager : IToolManager
 
     public async Task<string?> GetToolVersionAsync(string toolName, CancellationToken cancellationToken = default)
     {
-        if (_versionCache.TryGetValue(toolName, out var cachedVersion))
+        var path = GetToolPath(toolName);
+        var stamp = GetFileStamp(path);
+        if (_versionCache.TryGetValue(toolName, out var cachedVersion) && cachedVersion.Stamp == stamp)
             return cachedVersion.Version;
 
-        if (!IsToolAvailable(toolName))
+        if (stamp is null)
         {
-            _versionCache[toolName] = new VersionCacheEntry(null);
+            _versionCache[toolName] = new VersionCacheEntry(null, null);
             return null;
         }
 
-        var path = GetToolPath(toolName);
         var def = _toolDefinitions[toolName.ToLowerInvariant()];
 
         Process? process = null;
@@ -127,7 +128,7 @@ public class ToolManager : IToolManager
 
             var allOutput = output + error;
             var version = ExtractVersion(allOutput);
-            _versionCache[toolName] = new VersionCacheEntry(version);
+            _versionCache[toolName] = new VersionCacheEntry(version, stamp);
 
             return version;
         }
@@ -135,14 +136,14 @@ public class ToolManager : IToolManager
         {
             try { if (process is not null && !process.HasExited) process.Kill(entireProcessTree: true); } catch { }
             _logger?.LogWarning("Timed out while getting version for {Tool}", toolName);
-            _versionCache[toolName] = new VersionCacheEntry(null);
+            _versionCache[toolName] = new VersionCacheEntry(null, stamp);
             return null;
         }
         catch (Exception ex)
         {
             try { if (process is not null && !process.HasExited) process.Kill(entireProcessTree: true); } catch { }
             _logger?.LogWarning(ex, "Failed to get version for {Tool}", toolName);
-            _versionCache[toolName] = new VersionCacheEntry(null);
+            _versionCache[toolName] = new VersionCacheEntry(null, stamp);
             return null;
         }
         finally
@@ -194,6 +195,7 @@ public class ToolManager : IToolManager
             }
 
             var version = _versionCache.TryGetValue(id, out var cachedVersion)
+                && cachedVersion.Stamp == GetFileStamp(path)
                 ? cachedVersion.Version
                 : null;
 
@@ -310,7 +312,25 @@ public class ToolManager : IToolManager
         return firstLine.Length > 50 ? firstLine[..50] + "..." : firstLine;
     }
 
-    private sealed record VersionCacheEntry(string? Version);
+    /// <summary>
+    /// Identifies the file a version was read from. A tool that is installed,
+    /// replaced or removed while the app runs gets a different stamp, so its
+    /// cached version is not reused.
+    /// </summary>
+    private static string? GetFileStamp(string path)
+    {
+        try
+        {
+            var file = new FileInfo(path);
+            return file.Exists ? $"{file.FullName}|{file.LastWriteTimeUtc.Ticks}|{file.Length}" : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private sealed record VersionCacheEntry(string? Version, string? Stamp);
 
     private record ToolDefinition(string Executable, string Name, string VersionArg, string Description);
 }
