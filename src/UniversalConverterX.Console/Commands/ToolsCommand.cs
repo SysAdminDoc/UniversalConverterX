@@ -8,6 +8,7 @@ using Spectre.Console.Cli;
 using UniversalConverterX.Console.Configuration;
 using UniversalConverterX.Core.Configuration;
 using UniversalConverterX.Core.Services;
+using UniversalConverterX.Core.Utilities;
 
 namespace UniversalConverterX.Console.Commands;
 
@@ -16,12 +17,20 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
     public class Settings : CommandSettings
     {
         [CommandArgument(0, "<ACTION>")]
-        [Description("Action: list, check, download, path, qnn")]
+        [Description("Action: list, check, download, links, import, path, qnn")]
         public string Action { get; set; } = "list";
 
         [CommandArgument(1, "[TOOL]")]
-        [Description("Tool name (for download)")]
+        [Description("Tool name (for download and links), or a file or folder (for import)")]
         public string? ToolName { get; set; }
+
+        [CommandOption("--tool <NAME>")]
+        [Description("Tool a file belongs to (for import, when its name does not say)")]
+        public string? ImportAs { get; set; }
+
+        [CommandOption("--qr")]
+        [Description("Draw each link as a QR code (for links)")]
+        public bool Qr { get; set; }
 
         [CommandOption("--tools-path <PATH>")]
         [Description("Path to converter tools")]
@@ -32,7 +41,7 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         public string? PythonPath { get; set; }
 
         [CommandOption("--json")]
-        [Description("Emit machine-readable JSON (supported by qnn)")]
+        [Description("Emit machine-readable JSON (supported by links and qnn)")]
         public bool Json { get; set; }
     }
 
@@ -67,6 +76,8 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
             "list" => ListTools(settings),
             "check" => await CheckTools(settings, cancellationToken),
             "download" => await DownloadTool(settings, cancellationToken),
+            "links" => ShowLinks(settings),
+            "import" => await ImportTools(settings, cancellationToken),
             "path" => ShowToolsPath(settings),
             "qnn" => await ProbeQnn(settings, cancellationToken),
             _ => InvalidAction(settings.Action)
@@ -265,8 +276,237 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
     private static int InvalidAction(string action)
     {
         AnsiConsole.MarkupLine($"[red]Unknown action:[/] {Markup.Escape(action)}");
-        AnsiConsole.MarkupLine("[dim]Valid actions: list, check, download, path, qnn[/]");
+        AnsiConsole.MarkupLine("[dim]Valid actions: list, check, download, links, import, path, qnn[/]");
         return 1;
+    }
+
+    private static ToolDownloader CreateDownloader(string toolsPath) =>
+        new(
+            Options.Create(new ConverterXOptions
+            {
+                ToolsBasePath = toolsPath,
+                SearchSystemTools = false,
+            }),
+            new HttpClient());
+
+    /// <summary>
+    /// Prints where each tool can be fetched by hand. Nothing here uses the
+    /// network, so it works on a PC that is never online.
+    /// </summary>
+    private static int ShowLinks(Settings settings)
+    {
+        var downloader = CreateDownloader(settings.ToolsPath ?? GetDefaultToolsPath());
+        IReadOnlyList<ToolOfflineSource> sources;
+        if (string.IsNullOrEmpty(settings.ToolName))
+        {
+            sources = downloader.GetOfflineSources()
+                .OrderBy(source => source.ToolName, StringComparer.Ordinal)
+                .ToList();
+        }
+        else
+        {
+            var source = downloader.GetOfflineSource(settings.ToolName);
+            if (source is null)
+            {
+                AnsiConsole.MarkupLine($"[red]Error:[/] Unknown tool: {Markup.Escape(settings.ToolName)}");
+                var known = downloader.GetOfflineSources().Select(item => item.ToolName).Order(StringComparer.Ordinal);
+                AnsiConsole.MarkupLine("[dim]Available tools: " + Markup.Escape(string.Join(", ", known)) + "[/]");
+                return 1;
+            }
+
+            sources = [source];
+        }
+
+        // Written straight to standard output so a long link is never wrapped
+        // or cut to the window width.
+        var output = System.Console.Out;
+        if (settings.Json)
+        {
+            output.WriteLine(FormatLinksJson(sources));
+            return 0;
+        }
+
+        foreach (var source in sources)
+        {
+            output.WriteLine(FormatLinkText(source));
+            if (settings.Qr)
+                WriteQrCode(source.Link);
+            output.WriteLine();
+        }
+
+        output.WriteLine("Fetch the file on a device with a connection, copy it to this PC,");
+        output.WriteLine("then run: ucx tools import <file or folder>");
+        return 0;
+    }
+
+    internal static string FormatLinkText(ToolOfflineSource source)
+    {
+        var lines = new List<string> { source.ToolName };
+        if (source.FileName is not null)
+            lines.Add($"  File:    {source.FileName}");
+        lines.Add(source.DownloadUrl is null ? $"  Page:    {source.PageUrl}" : $"  Link:    {source.DownloadUrl}");
+        if (source.Version is not null)
+            lines.Add($"  Version: {source.Version}");
+        if (source.Sha256 is not null)
+            lines.Add($"  SHA-256: {source.Sha256}");
+        if (!source.CanImport)
+            lines.Add("  Comes with its own installer. Run it on this PC, there is nothing to import.");
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    internal static string FormatLinksJson(IReadOnlyList<ToolOfflineSource> sources)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
+        {
+            writer.WriteStartArray();
+            foreach (var source in sources)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("tool", source.ToolName);
+                writer.WriteString("link", source.Link);
+                writer.WriteString("downloadUrl", source.DownloadUrl);
+                writer.WriteString("pageUrl", source.PageUrl);
+                writer.WriteString("fileName", source.FileName);
+                writer.WriteString("sha256", source.Sha256);
+                writer.WriteString("version", source.Version);
+                writer.WriteBoolean("canImport", source.CanImport);
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        return System.Text.Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static void WriteQrCode(string link)
+    {
+        QrCode code;
+        try
+        {
+            code = QrCode.EncodeText(link);
+        }
+        catch (ArgumentException)
+        {
+            AnsiConsole.MarkupLine("[yellow]This link is too long for a QR code.[/]");
+            return;
+        }
+
+        var width = QrConsoleText.WidthOf(code);
+        if (AnsiConsole.Profile.Width < width)
+        {
+            AnsiConsole.MarkupLine($"[yellow]The window is too narrow for the QR code. It needs {width} columns.[/]");
+            return;
+        }
+
+        // Black on white whatever the terminal theme, the way scanners expect.
+        var style = new Style(Color.Black, Color.White);
+        foreach (var line in QrConsoleText.Render(code))
+        {
+            AnsiConsole.Write(new Text(line, style));
+            AnsiConsole.WriteLine();
+        }
+    }
+
+    /// <summary>
+    /// Files an import should look at: the file itself, or every file directly
+    /// inside a folder. Null with a message when the target cannot be used.
+    /// </summary>
+    internal static IReadOnlyList<string>? ExpandImportTarget(string target, bool toolNamed, out string error)
+    {
+        error = "";
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(target);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            error = $"Not a usable path: {target}";
+            return null;
+        }
+
+        if (File.Exists(fullPath))
+            return [fullPath];
+
+        if (!Directory.Exists(fullPath))
+        {
+            error = $"File or folder not found: {fullPath}";
+            return null;
+        }
+
+        if (toolNamed)
+        {
+            error = "--tool names one tool, so it needs one file rather than a folder.";
+            return null;
+        }
+
+        var files = Directory.GetFiles(fullPath).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        if (files.Count == 0)
+        {
+            error = $"No files in {fullPath}";
+            return null;
+        }
+
+        return files;
+    }
+
+    /// <summary>
+    /// Installs tools from files fetched on another device.
+    /// </summary>
+    private static async Task<int> ImportTools(Settings settings, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(settings.ToolName))
+        {
+            AnsiConsole.MarkupLine("[red]Error:[/] A file or folder is required: ucx tools import <FILE-OR-FOLDER>");
+            AnsiConsole.MarkupLine("[dim]Run 'ucx tools links' to see where each tool comes from.[/]");
+            return 1;
+        }
+
+        var importAs = string.IsNullOrWhiteSpace(settings.ImportAs) ? null : settings.ImportAs.ToLowerInvariant();
+        var files = ExpandImportTarget(settings.ToolName, importAs is not null, out var targetError);
+        if (files is null)
+        {
+            AnsiConsole.MarkupLine($"[red]Error:[/] {Markup.Escape(targetError)}");
+            return 1;
+        }
+
+        var toolsPath = settings.ToolsPath ?? GetDefaultToolsPath();
+        var downloader = CreateDownloader(toolsPath);
+        var installed = 0;
+        var failed = 0;
+        foreach (var file in files)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var fileName = Path.GetFileName(file);
+            var toolId = importAs ?? downloader.IdentifyToolFile(file);
+            if (toolId is null)
+            {
+                AnsiConsole.MarkupLine($"[dim]Skipped {Markup.Escape(fileName)}: not a tool file ucx recognizes. Name its tool with --tool to import it anyway.[/]");
+                continue;
+            }
+
+            var result = await downloader.ImportToolAsync(toolId, file, cancellationToken);
+            if (!result.Success)
+            {
+                failed++;
+                AnsiConsole.MarkupLine($"[red]Import failed:[/] {Markup.Escape(fileName)}: {Markup.Escape(result.ErrorMessage ?? "unknown error")}");
+                continue;
+            }
+
+            installed++;
+            AnsiConsole.MarkupLine($"[green]Installed {Markup.Escape(result.ToolName)}[/] from {Markup.Escape(fileName)}");
+            AnsiConsole.MarkupLine(result.ChecksumVerified
+                ? "[dim]  The file matches the checksum ucx expects.[/]"
+                : $"[dim]  ucx has no checksum for this tool. The file's SHA-256 is {Markup.Escape(result.Sha256 ?? "unknown")}.[/]");
+        }
+
+        AnsiConsole.WriteLine();
+        if (installed == 0 && failed == 0)
+            AnsiConsole.MarkupLine("[yellow]Nothing was imported.[/]");
+        AnsiConsole.MarkupLine($"[dim]Tools path: {Markup.Escape(toolsPath)}[/]");
+        return installed > 0 && failed == 0 ? 0 : 1;
     }
 
     private static async Task<int> ProbeQnn(Settings settings, CancellationToken cancellationToken)
