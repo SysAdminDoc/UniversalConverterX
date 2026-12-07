@@ -30,6 +30,14 @@ from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit as shared_emit, find_ffmpeg  # noqa: E402
+from ucx_assets import (  # noqa: E402
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    promote_staged,
+    stage_import,
+)
 
 
 MODEL_REPO = "numz/SeedVR2_comfyUI"
@@ -55,6 +63,9 @@ MODEL_ASSETS = (
     ),
 )
 RUNTIME_ARCHIVE_SIZE = 4_864_981
+RUNTIME_ARCHIVE_URL = f"https://codeload.github.com/{RUNTIME_REPO}/zip/{RUNTIME_REVISION}"
+# The name a browser saves the codeload zip under.
+RUNTIME_ARCHIVE_NAME = f"ComfyUI-SeedVR2_VideoUpscaler-{RUNTIME_REVISION}.zip"
 TOTAL_DOWNLOAD_BYTES = RUNTIME_ARCHIVE_SIZE + sum(item[1] for item in MODEL_ASSETS)
 _PROTOCOL_STDOUT = sys.stdout
 _ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
@@ -230,6 +241,34 @@ def _promote_stage(stage: Path, target: Path) -> None:
         shutil.rmtree(backup)
 
 
+def _model_url(name: str) -> str:
+    return f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REVISION}/{name}?download=true"
+
+
+def _pack_files() -> list[tuple[str, VerifiedAsset]]:
+    """Pack files in download order, keyed by their place in the staged pack."""
+    entries = [(RUNTIME_ARCHIVE_NAME, VerifiedAsset(
+        "seedvr2/runtime", RUNTIME_ARCHIVE_NAME, RUNTIME_ARCHIVE_URL,
+        RUNTIME_ARCHIVE_SIZE, RUNTIME_ARCHIVE_SHA256, MODEL_LICENSE))]
+    for name, size, digest in MODEL_ASSETS:
+        entries.append((f"models/{name}", VerifiedAsset(
+            f"seedvr2/{name}", name, _model_url(name), size, digest, MODEL_LICENSE)))
+    return entries
+
+
+def _write_marker(stage: Path) -> None:
+    marker = {
+        "license": MODEL_LICENSE,
+        "model_repo": MODEL_REPO,
+        "model_revision": MODEL_REVISION,
+        "runtime_repo": RUNTIME_REPO,
+        "runtime_revision": RUNTIME_REVISION,
+        "runtime_tree_sha256": tree_sha256(stage / "runtime"),
+        "models": {name: {"size": size, "sha256": digest} for name, size, digest in MODEL_ASSETS},
+    }
+    (stage / MARKER_NAME).write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
+
+
 def download_model(args: argparse.Namespace) -> int:
     if not args.accept_license:
         return fail(
@@ -250,7 +289,7 @@ def download_model(args: argparse.Namespace) -> int:
     try:
         runtime_zip = stage / "runtime.zip"
         _download(
-            f"https://codeload.github.com/{RUNTIME_REPO}/zip/{RUNTIME_REVISION}",
+            RUNTIME_ARCHIVE_URL,
             runtime_zip,
             offset=offset,
             total=TOTAL_DOWNLOAD_BYTES,
@@ -268,7 +307,7 @@ def download_model(args: argparse.Namespace) -> int:
         for name, expected_size, expected_hash in MODEL_ASSETS:
             destination = models / name
             _download(
-                f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REVISION}/{name}?download=true",
+                _model_url(name),
                 destination,
                 offset=offset,
                 total=TOTAL_DOWNLOAD_BYTES,
@@ -280,16 +319,7 @@ def download_model(args: argparse.Namespace) -> int:
             offset += expected_size
 
         emit("progress", percent=96.0, stage="Validating optional model pack", eta_seconds=None)
-        marker = {
-            "license": MODEL_LICENSE,
-            "model_repo": MODEL_REPO,
-            "model_revision": MODEL_REVISION,
-            "runtime_repo": RUNTIME_REPO,
-            "runtime_revision": RUNTIME_REVISION,
-            "runtime_tree_sha256": tree_sha256(stage / "runtime"),
-            "models": {name: {"size": size, "sha256": digest} for name, size, digest in MODEL_ASSETS},
-        }
-        (stage / MARKER_NAME).write_text(json.dumps(marker, indent=2) + "\n", encoding="utf-8")
+        _write_marker(stage)
         problems = validate_pack(stage, verify_hashes=True)
         if problems:
             raise RuntimeError("; ".join(problems))
@@ -297,6 +327,71 @@ def download_model(args: argparse.Namespace) -> int:
     except Exception as exc:
         shutil.rmtree(stage, ignore_errors=True)
         return fail("model_download_failed", str(exc))
+
+    emit("progress", percent=100.0, stage="SeedVR2 model ready", eta_seconds=0)
+    emit("complete", output=str(target), size_bytes=sum(item[1] for item in MODEL_ASSETS))
+    return 0
+
+
+def model_source(args: argparse.Namespace) -> int:
+    pack = resolve_pack_dir(args.model_dir)
+    files = [describe_asset(asset) for _relative, asset in _pack_files()]
+    emit(
+        "model_source",
+        model="seedvr2-3b-fp8",
+        license=MODEL_LICENSE,
+        installed=not validate_pack(pack, verify_hashes=False),
+        path=str(pack),
+        files=files,
+    )
+    emit("complete", output=str(pack), size_bytes=TOTAL_DOWNLOAD_BYTES, count=len(files))
+    return 0
+
+
+def import_model(args: argparse.Namespace) -> int:
+    if not args.accept_license:
+        return fail(
+            "license_acceptance_required",
+            f"SeedVR2 is licensed under {MODEL_LICENSE}. Re-run the explicit import "
+            "action after accepting that license.",
+        )
+
+    target = resolve_pack_dir(args.model_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(target.parent).free < TOTAL_DOWNLOAD_BYTES + 1_073_741_824:
+        return fail(
+            "insufficient_disk_space",
+            "SeedVR2 needs approximately 5 GB of free space to stage and verify its optional pack.",
+        )
+    stage = Path(tempfile.mkdtemp(prefix=".seedvr2-", suffix=".part", dir=target.parent))
+    try:
+        staged = stage_import(
+            Path(args.source), _pack_files(), stage,
+            progress=lambda name, fraction: emit(
+                "progress", percent=round(fraction * 92.0, 1), stage=name, eta_seconds=None))
+        promote_staged(stage, staged)
+        runtime_zip = stage / RUNTIME_ARCHIVE_NAME
+        safe_extract_runtime(runtime_zip, stage / "runtime")
+        runtime_zip.unlink()
+        emit("progress", percent=96.0, stage="Validating optional model pack", eta_seconds=None)
+        _write_marker(stage)
+        # The model bytes were hashed as they were staged, so skip a second full read.
+        problems = validate_pack(stage, verify_hashes=False)
+        if problems:
+            raise RuntimeError("; ".join(problems))
+        _promote_stage(stage, target)
+    except ImportMissing as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_mismatch", str(exc))
+    except Exception as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_failed", str(exc))
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
 
     emit("progress", percent=100.0, stage="SeedVR2 model ready", eta_seconds=0)
     emit("complete", output=str(target), size_bytes=sum(item[1] for item in MODEL_ASSETS))
@@ -542,6 +637,16 @@ def build_parser() -> argparse.ArgumentParser:
     download_parser.add_argument("--model-dir")
     download_parser.add_argument("--accept-license", action="store_true")
     download_parser.set_defaults(handler=download_model)
+
+    source_parser = commands.add_parser("model-source")
+    source_parser.add_argument("--model-dir")
+    source_parser.set_defaults(handler=model_source)
+
+    import_parser = commands.add_parser("import-model")
+    import_parser.add_argument("--model-dir")
+    import_parser.add_argument("--from", required=True, dest="source")
+    import_parser.add_argument("--accept-license", action="store_true")
+    import_parser.set_defaults(handler=import_model)
 
     restore_parser = commands.add_parser("restore")
     restore_parser.add_argument("--input", required=True)

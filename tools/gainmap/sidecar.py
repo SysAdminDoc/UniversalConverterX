@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 import uuid
 import zipfile
@@ -22,6 +23,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
+from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    discard_staged,
+    stage_import,
+)
 
 
 _HERE = Path(__file__).resolve().parent
@@ -322,6 +331,58 @@ def cmd_download(args: argparse.Namespace) -> int:
     return 0
 
 
+def _runtime_assets(manifest: dict) -> list[VerifiedAsset]:
+    """Runtime archives in download order, named as a browser saves them."""
+    return [
+        VerifiedAsset(
+            artifact["id"],
+            urllib.parse.unquote(urllib.parse.urlsplit(artifact["url"]).path.rsplit("/", 1)[-1]),
+            artifact["url"], artifact["bytes"], artifact["sha256"], artifact["license"])
+        for artifact in manifest["artifacts"]
+    ]
+
+
+def cmd_runtime_source(_args: argparse.Namespace) -> int:
+    manifest = _manifest()
+    destination = _runtime_root()
+    assets = _runtime_assets(manifest)
+    emit("model_source", model=f"gainmap-runtime-{manifest['runtimeVersion']}",
+         license=", ".join(f"{asset.license} ({asset.asset_id})" for asset in assets),
+         installed=_probe_runtime()[0], path=str(destination),
+         files=[describe_asset(asset) for asset in assets])
+    emit("complete", output=str(destination),
+         size_bytes=sum(asset.size_bytes for asset in assets), count=len(assets))
+    return 0
+
+
+def cmd_import(args: argparse.Namespace) -> int:
+    if not args.accept_licenses:
+        return fail("license_consent_required",
+                    "Re-run with --accept-licenses after reviewing runtime.bundle.json.")
+    manifest = _manifest()
+    destination = _runtime_root()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    assets = _runtime_assets(manifest)
+    try:
+        staged = stage_import(
+            Path(args.source), assets, destination.parent,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 95.0, 1), stage=stage, eta_seconds=None))
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    try:
+        parts = dict(staged)
+        _install_runtime(
+            manifest, {asset.asset_id: parts[asset.filename] for asset in assets}, destination)
+    finally:
+        discard_staged(staged)
+    emit("progress", percent=100.0, stage="Gain-map runtime ready", eta_seconds=0)
+    emit("complete", output=str(destination), runtimeVersion=manifest["runtimeVersion"])
+    return 0
+
+
 def cmd_probe(_args: argparse.Namespace) -> int:
     ready, status = _probe_runtime()
     if not ready:
@@ -451,6 +512,13 @@ def build_parser() -> argparse.ArgumentParser:
     download = sub.add_parser("download-runtime")
     download.add_argument("--accept-licenses", action="store_true")
     download.set_defaults(func=cmd_download)
+    sub.add_parser("runtime-source").set_defaults(func=cmd_runtime_source)
+    imported = sub.add_parser("import-runtime")
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Folder holding the downloaded runtime archives.")
+    imported.add_argument("--accept-licenses", "--accept-license", dest="accept_licenses",
+                          action="store_true")
+    imported.set_defaults(func=cmd_import)
     sub.add_parser("probe").set_defaults(func=cmd_probe)
     inspect = sub.add_parser("inspect")
     inspect.add_argument("--input", required=True)

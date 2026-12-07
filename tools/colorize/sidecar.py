@@ -32,7 +32,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit, find_ffmpeg, find_ffprobe, probe_media
-from ucx_assets import enforce_offline
+from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    enforce_offline,
+    import_verified,
+)
 import hw_decode
 
 
@@ -216,6 +223,13 @@ def op_download_model(args: argparse.Namespace) -> int:
                         f"Could not download {name}. Set UCX_COLORIZE_MODEL_URL to a "
                         "mirror, or place the file manually in the model directory.")
 
+    _write_pack_marker(root, tier)
+    emit("complete", output=str(root), size_bytes=download_bytes, count=len(assets))
+    return 0
+
+
+def _write_pack_marker(root: Path, tier: str) -> None:
+    assets, marker_name, license_name, _download_bytes, _display = _tier_assets(tier)
     marker = root / marker_name
     marker.write_text(json.dumps({
         "pack": PACK_SLUG,
@@ -228,6 +242,44 @@ def op_download_model(args: argparse.Namespace) -> int:
             for name, _url, size, sha in assets
         ],
     }, indent=2), encoding="utf-8")
+
+
+def _verified_assets(tier: str) -> list[VerifiedAsset]:
+    assets, _marker, license_name, _bytes, _display = _tier_assets(tier)
+    return [VerifiedAsset(f"{PACK_SLUG}/{tier}/{name}", name, url, size, sha, license_name)
+            for name, url, size, sha in assets]
+
+
+def op_model_source(args: argparse.Namespace) -> int:
+    tier = getattr(args, "tier", "classic")
+    assets, marker, license_name, download_bytes, _display = _tier_assets(tier)
+    root = model_dir(tier)
+    emit("model_source", model=f"{PACK_SLUG}-{tier}", license=license_name,
+         installed=model_ready(root, assets, marker), path=str(root),
+         files=[describe_asset(asset) for asset in _verified_assets(tier)])
+    emit("complete", output=str(root), size_bytes=download_bytes, count=len(assets))
+    return 0
+
+
+def op_import_model(args: argparse.Namespace) -> int:
+    tier = getattr(args, "tier", "classic")
+    assets, _marker, license_name, download_bytes, display = _tier_assets(tier)
+    if not args.accept_license:
+        return fail("license_not_accepted",
+                    f"The {display} model is licensed {license_name}. "
+                    "Re-run with --accept-license to import it.")
+    root = model_dir(tier)
+    try:
+        import_verified(
+            root, _verified_assets(tier), Path(args.source), accept_license=True,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None),
+        )
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    _write_pack_marker(root, tier)
     emit("complete", output=str(root), size_bytes=download_bytes, count=len(assets))
     return 0
 
@@ -551,6 +603,16 @@ def build_parser() -> argparse.ArgumentParser:
     cm = sub.add_parser("check-model", help="Report whether the verified model is present")
     cm.add_argument("--tier", choices=("classic", DDCOLOR_TIER), default="classic")
 
+    ms = sub.add_parser("model-source", help="List download links for the selected model files")
+    ms.add_argument("--tier", choices=("classic", DDCOLOR_TIER), default="classic")
+
+    imp = sub.add_parser("import-model", help="Install the selected model from local files (consent required)")
+    imp.add_argument("--tier", choices=("classic", DDCOLOR_TIER), default="classic")
+    imp.add_argument("--from", required=True, dest="source",
+                     help="Downloaded model file, or a folder holding the downloaded files.")
+    imp.add_argument("--accept-license", action="store_true", dest="accept_license",
+                     help="Accept the selected model licence.")
+
     im = sub.add_parser("image", help="Colourise a single image")
     im.add_argument("--tier", choices=("classic", DDCOLOR_TIER), default="classic")
     im.add_argument("--input", required=True)
@@ -581,6 +643,10 @@ def main(argv: list[str] | None = None) -> int:
             return op_download_model(args)
         if args.op == "check-model":
             return op_check_model(args)
+        if args.op == "model-source":
+            return op_model_source(args)
+        if args.op == "import-model":
+            return op_import_model(args)
         if args.op == "image":
             return op_image(args)
         if args.op == "video":

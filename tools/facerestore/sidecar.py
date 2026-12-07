@@ -23,7 +23,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
-from ucx_assets import AssetError, LicenseNotAccepted, VerifiedAsset, cached_asset, download_verified, enforce_offline
+from ucx_assets import (
+    AssetError,
+    ImportMismatch,
+    ImportMissing,
+    LicenseNotAccepted,
+    VerifiedAsset,
+    cached_asset,
+    describe_asset,
+    download_verified,
+    enforce_offline,
+    import_verified,
+)
 
 
 GFPGAN_V14 = VerifiedAsset(
@@ -55,6 +66,34 @@ def op_download_model(args: argparse.Namespace) -> int:
         return fail("license_not_accepted", str(exc))
     except AssetError as exc:
         return fail("model_integrity_failed", str(exc))
+    emit("complete", output=str(target), size_bytes=target.stat().st_size,
+         model=GFPGAN_V14.asset_id, sha256=GFPGAN_V14.sha256,
+         license=GFPGAN_V14.license)
+    return 0
+
+
+def op_model_source(_args: argparse.Namespace) -> int:
+    root = _model_dir()
+    emit("model_source", model=GFPGAN_V14.asset_id, license=GFPGAN_V14.license,
+         installed=cached_asset(root, GFPGAN_V14) is not None, path=str(root),
+         files=[describe_asset(GFPGAN_V14)])
+    emit("complete", output=str(root), size_bytes=GFPGAN_V14.size_bytes, count=1)
+    return 0
+
+
+def op_import_model(args: argparse.Namespace) -> int:
+    try:
+        (target,) = import_verified(
+            _model_dir(), [GFPGAN_V14], Path(args.source), accept_license=args.accept_license,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None),
+        )
+    except LicenseNotAccepted as exc:
+        return fail("license_not_accepted", str(exc))
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
     emit("complete", output=str(target), size_bytes=target.stat().st_size,
          model=GFPGAN_V14.asset_id, sha256=GFPGAN_V14.sha256,
          license=GFPGAN_V14.license)
@@ -215,6 +254,13 @@ def build_parser() -> argparse.ArgumentParser:
     download = sub.add_parser("download-model", help="Install the pinned GFPGAN model.")
     download.add_argument("--model", default="gfpgan-v1.4", choices=["gfpgan-v1.4"])
     download.add_argument("--accept-license", action="store_true", dest="accept_license")
+    source = sub.add_parser("model-source", help="List download links for the pinned GFPGAN model.")
+    source.add_argument("--model", default="gfpgan-v1.4", choices=["gfpgan-v1.4"])
+    imported = sub.add_parser("import-model", help="Install the pinned GFPGAN model from local files.")
+    imported.add_argument("--model", default="gfpgan-v1.4", choices=["gfpgan-v1.4"])
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Downloaded model file, or a folder that holds it.")
+    imported.add_argument("--accept-license", action="store_true", dest="accept_license")
     return p
 
 
@@ -224,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.op == "codeformer": return op_restore_codeformer(args)
         if args.op == "gfpgan":     return op_restore_gfpgan(args)
         if args.op == "download-model": return op_download_model(args)
+        if args.op == "model-source": return op_model_source(args)
+        if args.op == "import-model": return op_import_model(args)
         return fail("unknown_op", f"Unknown op: {args.op}")
     except KeyboardInterrupt:
         return fail("cancelled", "Cancelled by user.")

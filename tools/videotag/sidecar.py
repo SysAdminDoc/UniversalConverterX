@@ -23,7 +23,14 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
-from ucx_assets import enforce_offline
+from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    enforce_offline,
+    import_verified,
+)
 
 
 MODEL_NAME = "MediaPipe EfficientDet-Lite0 int8"
@@ -118,6 +125,41 @@ def op_download_model(args: argparse.Namespace) -> int:
         emit("log", level="info", message="Pinned model is already installed and verified.")
     elif not _download_model(destination):
         return fail("download_failed", "The pinned model could not be downloaded and verified.")
+    emit("complete", output=str(destination), size_bytes=MODEL_SIZE, sha256=MODEL_SHA256)
+    return 0
+
+
+def _model_asset() -> VerifiedAsset:
+    return VerifiedAsset("efficientdet-lite0-int8-v1", MODEL_FILE, MODEL_URL,
+                         MODEL_SIZE, MODEL_SHA256, MODEL_LICENSE)
+
+
+def op_model_source(args: argparse.Namespace) -> int:
+    asset = _model_asset()
+    root = model_root(args)
+    emit("model_source", model=asset.asset_id, license=MODEL_LICENSE,
+         installed=model_ready(root / MODEL_FILE), path=str(root),
+         files=[describe_asset(asset)])
+    emit("complete", output=str(root), size_bytes=MODEL_SIZE, count=1)
+    return 0
+
+
+def op_import_model(args: argparse.Namespace) -> int:
+    if not args.accept_license:
+        return fail(
+            "license_not_accepted",
+            f"{MODEL_NAME} is licensed {MODEL_LICENSE}; re-run with --accept-license.",
+        )
+    try:
+        (destination,) = import_verified(
+            model_root(args), [_model_asset()], Path(args.source), accept_license=True,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None),
+        )
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
     emit("complete", output=str(destination), size_bytes=MODEL_SIZE, sha256=MODEL_SHA256)
     return 0
 
@@ -447,6 +489,15 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--accept-license", action="store_true")
     download.add_argument("--model-dir")
     download.set_defaults(func=op_download_model)
+    source = commands.add_parser("model-source", help="List the download link for the pinned model.")
+    source.add_argument("--model-dir")
+    source.set_defaults(func=op_model_source)
+    imported = commands.add_parser("import-model", help="Install the pinned model from a local file.")
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Downloaded model file, or a folder that holds it.")
+    imported.add_argument("--accept-license", action="store_true")
+    imported.add_argument("--model-dir")
+    imported.set_defaults(func=op_import_model)
     tag = commands.add_parser("tag", help="Sample a local image/video and write object tags as JSON.")
     tag.add_argument("--input", required=True)
     tag.add_argument("--output", required=True)

@@ -30,11 +30,18 @@ import shutil
 import sys
 import tempfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
-from ucx_assets import enforce_offline
+from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    enforce_offline,
+    promote_staged,
+    stage_import,
+)
 
 
 _HERE = Path(__file__).resolve().parent
@@ -248,6 +255,93 @@ def op_download_model(args: argparse.Namespace) -> int:
     return 0
 
 
+def _file_url(pack: dict, relative: str) -> str:
+    # The same resolve URL snapshot_download fetches for this pinned revision.
+    return f"https://huggingface.co/{pack['modelId']}/resolve/{pack['revision']}/{relative}"
+
+
+def _pack_import_entries(pack: dict) -> list[tuple[str, VerifiedAsset]]:
+    entries = []
+    for spec in pack["files"]:
+        if "sha256" not in spec:
+            raise ImportMismatch(
+                spec["path"], "it has no SHA-256 pin, so it cannot be imported.")
+        entries.append((spec["path"], VerifiedAsset(
+            f"bgremove/{pack['backend']}/{spec['path']}",
+            PurePosixPath(spec["path"]).name,
+            _file_url(pack, spec["path"]),
+            spec["bytes"],
+            spec["sha256"],
+            pack["license"],
+        )))
+    return entries
+
+
+def op_model_source(args: argparse.Namespace) -> int:
+    pack = _pack_for_backend(args.backend)
+    target = _model_dir(args.backend, args.model_root)
+    files = [
+        {
+            "name": spec["path"],
+            "url": _file_url(pack, spec["path"]),
+            "size_bytes": spec["bytes"],
+            "sha256": spec["sha256"].lower() if "sha256" in spec else None,
+        }
+        for spec in pack["files"]
+    ]
+    fields = {}
+    if pack.get("gated"):
+        fields["message"] = (
+            f"{pack['modelId']} is a gated Hugging Face repository. Sign in to Hugging Face "
+            "and accept the license on its model page before these links will download.")
+    emit("model_source", model=args.backend, license=pack["license"],
+         license_url=pack["licenseUrl"], installed=target.is_dir(), path=str(target),
+         files=files, **fields)
+    emit("complete", output=str(target), size_bytes=sum(item["bytes"] for item in pack["files"]),
+         count=len(files))
+    return 0
+
+
+def op_import_model(args: argparse.Namespace) -> int:
+    pack = _pack_for_backend(args.backend)
+    if not args.accept_license:
+        return fail(
+            "model_license_required",
+            f"Review {pack['license']} at {pack['licenseUrl']} and re-run with "
+            "--accept-license.")
+    target = _model_dir(args.backend, args.model_root)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f".{args.backend}-", suffix=".part", dir=target.parent))
+    try:
+        staged = stage_import(
+            Path(args.source), _pack_import_entries(pack), stage,
+            progress=lambda stage_name, fraction: emit(
+                "progress", percent=round(fraction * 95, 1), stage=stage_name,
+                eta_seconds=None))
+        promote_staged(stage, staged)
+        emit("progress", percent=95.0, stage="verifying model pack", eta_seconds=None)
+        _install_model_pack(stage, target, pack)
+    except ImportMissing as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_mismatch", str(exc))
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    emit("progress", percent=100.0, stage="model ready", eta_seconds=0)
+    emit(
+        "complete",
+        output=str(target),
+        backend=args.backend,
+        model=pack["modelId"],
+        revision=pack["revision"],
+        size_bytes=sum(item["bytes"] for item in pack["files"]),
+    )
+    return 0
+
+
 def _segment_birefnet(images, model_dir: Path, device: str):
     """Yield (path, RGBA Pillow Image) for each input."""
     with tempfile.TemporaryDirectory(prefix="ucx-bgremove-module-cache-") as module_cache:
@@ -431,6 +525,19 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--accept-license", action="store_true")
     download.add_argument("--model-root",
                           help="Model-cache root (overrides UCX_MODEL_DIR).")
+    source = sub.add_parser(
+        "model-source", help="List the download links for a pinned model pack.")
+    source.add_argument("--backend", required=True, choices=sorted(_VERIFIED_BACKENDS))
+    source.add_argument("--model-root",
+                        help="Model-cache root (overrides UCX_MODEL_DIR).")
+    imported = sub.add_parser(
+        "import-model", help="Install a pinned model pack from local files.")
+    imported.add_argument("--backend", required=True, choices=sorted(_VERIFIED_BACKENDS))
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Folder holding the downloaded model files.")
+    imported.add_argument("--accept-license", action="store_true")
+    imported.add_argument("--model-root",
+                          help="Model-cache root (overrides UCX_MODEL_DIR).")
     return p
 
 
@@ -440,6 +547,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.op == "remove": return op_remove(args)
         if args.op == "models": return op_models(args)
         if args.op == "download-model": return op_download_model(args)
+        if args.op == "model-source": return op_model_source(args)
+        if args.op == "import-model": return op_import_model(args)
         return fail("unknown_op", f"Unknown op: {args.op}")
     except KeyboardInterrupt:
         return fail("cancelled", "Cancelled by user.")

@@ -21,20 +21,47 @@ from typing import Iterable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit, find_ffmpeg  # noqa: E402
+from ucx_assets import (  # noqa: E402
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    promote_staged,
+    stage_import,
+    validate_asset,
+)
 
 
 MODEL_REPO = "nvidia/parakeet-tdt-0.6b-v3"
 MODEL_SLUG = "parakeet-tdt-0.6b-v3"
 MODEL_REVISION = "7c35754d166cca382ad1e53e68b01e7c575f3a1d"
 MODEL_LICENSE = "CC-BY-4.0"
-REQUIRED_MODEL_FILES = (
-    "config.json",
-    "generation_config.json",
-    "model.safetensors",
-    "processor_config.json",
-    "tokenizer.json",
-    "tokenizer_config.json",
+
+
+def _model_asset(name: str, size: int, sha256: str) -> VerifiedAsset:
+    return VerifiedAsset(
+        f"{MODEL_SLUG}/{name}", name,
+        f"https://huggingface.co/{MODEL_REPO}/resolve/{MODEL_REVISION}/{name}",
+        size, sha256, MODEL_LICENSE)
+
+
+# Sizes and digests are the Hugging Face tree entries at MODEL_REVISION (LFS
+# oid for the weights, re-hashed downloads for the small files).
+MODEL_ASSETS = (
+    _model_asset("config.json", 1153,
+                 "e747b85e1bdfd300c8b8ac63bac8dd5221f8fe9bc275b48d06c735fcd6971b6e"),
+    _model_asset("generation_config.json", 289,
+                 "b141de6ec6d7f982ece13f98f604e3fe1807ea9c0e839185d0ab7064604209d0"),
+    _model_asset("model.safetensors", 2508311120,
+                 "3a2026366188c8c68598edbbff92f8d11590a08e0ae2e6775544e7b07d6a5e11"),
+    _model_asset("processor_config.json", 392,
+                 "8346a93a3b987fa1dec57a78f045cd0817d21786589a5a096b41a57a446fd1d7"),
+    _model_asset("tokenizer.json", 1159960,
+                 "bd321b096832a3f270bd3b2a88823957920f1a5c5ada71114a26ea729d0cbe91"),
+    _model_asset("tokenizer_config.json", 290,
+                 "0b2fe0037599ee335f0b972fa682bf0ece74e4ccfec755cb7daa3405d3d3e874"),
 )
+REQUIRED_MODEL_FILES = tuple(asset.filename for asset in MODEL_ASSETS)
 SUPPORTED_LANGUAGES = frozenset({
     "auto", "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr",
     "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro",
@@ -128,6 +155,8 @@ def download_model(args: argparse.Namespace) -> int:
             allow_patterns=list(REQUIRED_MODEL_FILES),
         )
         emit("progress", percent=95.0, stage="Validating model pack", eta_seconds=None)
+        for asset in MODEL_ASSETS:
+            validate_asset(stage / asset.filename, asset)
         install_downloaded_model(stage, target)
     except Exception as exc:
         shutil.rmtree(stage, ignore_errors=True)
@@ -136,6 +165,53 @@ def download_model(args: argparse.Namespace) -> int:
     size = directory_size(target)
     emit("progress", percent=100.0, stage="Model ready", eta_seconds=0)
     emit("complete", output=str(target), size_bytes=size)
+    return 0
+
+
+def model_source(args: argparse.Namespace) -> int:
+    model_dir = resolve_model_dir(args.model_dir)
+    emit(
+        "model_source",
+        model=MODEL_SLUG,
+        license=MODEL_LICENSE,
+        installed=not missing_model_files(model_dir),
+        path=str(model_dir),
+        files=[describe_asset(asset) for asset in MODEL_ASSETS],
+    )
+    emit("complete", output=str(model_dir),
+         size_bytes=sum(asset.size_bytes for asset in MODEL_ASSETS), count=len(MODEL_ASSETS))
+    return 0
+
+
+def import_model(args: argparse.Namespace) -> int:
+    if not args.accept_license:
+        return fail(
+            "license_acceptance_required",
+            f"Parakeet is licensed under {MODEL_LICENSE}. Re-run the explicit "
+            "import action after accepting that license.",
+        )
+    target = resolve_model_dir(args.model_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f".{MODEL_SLUG}-", suffix=".part", dir=target.parent))
+    try:
+        staged = stage_import(
+            Path(args.source), MODEL_ASSETS, stage,
+            progress=lambda name, fraction: emit(
+                "progress", percent=round(fraction * 99, 1), stage=name, eta_seconds=None))
+        promote_staged(stage, staged)
+        install_downloaded_model(stage, target)
+    except ImportMissing as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        shutil.rmtree(stage, ignore_errors=True)
+        return fail("model_import_mismatch", str(exc))
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+
+    emit("progress", percent=100.0, stage="Model ready", eta_seconds=0)
+    emit("complete", output=str(target), size_bytes=directory_size(target))
     return 0
 
 
@@ -383,6 +459,17 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--model-dir")
     download.add_argument("--accept-license", action="store_true")
     download.set_defaults(handler=download_model)
+
+    source = commands.add_parser("model-source", help="List the download links for the pinned model pack.")
+    source.add_argument("--model-dir")
+    source.set_defaults(handler=model_source)
+
+    imported = commands.add_parser("import-model", help="Install the pinned model pack from local files.")
+    imported.add_argument("--model-dir")
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Folder holding the downloaded model files.")
+    imported.add_argument("--accept-license", action="store_true")
+    imported.set_defaults(handler=import_model)
 
     run = commands.add_parser("transcribe", help="Transcribe without network access.")
     run.add_argument("--input", required=True)

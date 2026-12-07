@@ -34,12 +34,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
-from ucx_assets import enforce_offline
+from ucx_assets import ImportMismatch, ImportMissing, describe_asset, enforce_offline
 from diarization_pack import (  # noqa: E402
+    MODEL_ASSETS,
     PACK_ID,
     PACK_LICENSE,
     PACK_TERMS_URL,
+    SOURCE_MESSAGE,
     download_pack,
+    import_pack,
     resolve_pack_dir,
     validate_pack,
 )
@@ -369,9 +372,11 @@ def probe_duration(path: Path) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description="UCX Whisper STT sidecar")
     parser.add_argument(
-        "command", nargs="?", choices=("model-status", "download-model"),
+        "command", nargs="?", choices=("model-status", "download-model", "model-source", "import-model"),
         help="Manage the explicit offline diarization model pack.",
     )
+    parser.add_argument("--from", dest="source", default=None,
+                        help="Folder holding the downloaded diarization model files (import-model)")
     parser.add_argument("--input", help="Input audio/video file")
     parser.add_argument("--output", help="Output transcript file (.srt/.txt/.vtt/.json)")
     parser.add_argument("--model", default="large-v3-turbo",
@@ -446,6 +451,44 @@ def main() -> None:
             error_exit("model_download_failed", str(exc))
         pack_dir = resolve_pack_dir(args.diarization_model_dir)
         emit({"event": "progress", "percent": 100.0, "stage": "Offline diarization pack ready", "eta_seconds": 0})
+        emit({"event": "complete", "output": str(pack_dir)})
+        return
+
+    if args.command == "model-source":
+        pack_dir = resolve_pack_dir(args.diarization_model_dir)
+        ready, _reason = validate_pack(pack_dir)
+        emit({
+            "event": "model_source",
+            "model": PACK_ID,
+            "license": PACK_LICENSE,
+            "terms_url": PACK_TERMS_URL,
+            "installed": ready,
+            "path": str(pack_dir),
+            "files": [describe_asset(asset) for asset in MODEL_ASSETS],
+            "message": SOURCE_MESSAGE,
+        })
+        emit({"event": "complete", "output": str(pack_dir)})
+        return
+
+    if args.command == "import-model":
+        if not args.accept_license:
+            error_exit(
+                "license_acceptance_required",
+                f"Accept the {PACK_LICENSE} terms at {PACK_TERMS_URL} before importing the model pack.",
+            )
+        if not args.source:
+            parser.error("--from is required for import-model")
+        pack_dir = resolve_pack_dir(args.diarization_model_dir)
+        try:
+            import_pack(pack_dir, Path(args.source),
+                        progress=lambda stage, fraction: progress(fraction * 99.0, stage))
+        except ImportMissing as exc:
+            error_exit("model_import_missing", str(exc))
+        except ImportMismatch as exc:
+            error_exit("model_import_mismatch", str(exc))
+        except Exception as exc:
+            error_exit("model_import_failed", str(exc))
+        progress(100.0, "Offline diarization pack ready", 0)
         emit({"event": "complete", "output": str(pack_dir)})
         return
 

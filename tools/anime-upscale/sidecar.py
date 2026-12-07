@@ -40,6 +40,14 @@ from ucx_sidecar import (
     find_ffmpeg as shared_find_ffmpeg,
     find_ffprobe as shared_find_ffprobe,
 )
+from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
+    VerifiedAsset,
+    describe_asset,
+    discard_staged,
+    stage_import,
+)
 
 
 # ── NDJSON helpers ───────────────────────────────────────────────────────────
@@ -350,6 +358,55 @@ def op_download_shaders(args: argparse.Namespace) -> int:
             _install_shader_archive(archive, shader_root)
         except Exception as exc:
             return fail("shader_download_failed", str(exc))
+    missing = _missing_shaders(shader_root)
+    if missing:
+        return fail("shader_install_failed", f"Installed pack is missing: {missing}")
+    emit("progress", percent=100, stage="Anime4K shaders ready", eta_seconds=0)
+    emit("complete", output=str(shader_root), size_bytes=0,
+         version=_ANIME4K_VERSION, license=_ANIME4K_LICENSE)
+    return 0
+
+
+def _shader_archive_asset() -> VerifiedAsset:
+    return VerifiedAsset(
+        f"anime4k-{_ANIME4K_VERSION}", "Anime4K_v4.0.zip", _ANIME4K_ARCHIVE_URL,
+        _ANIME4K_ARCHIVE_BYTES, _ANIME4K_ARCHIVE_SHA256, _ANIME4K_LICENSE)
+
+
+def op_shaders_source(_args: argparse.Namespace) -> int:
+    shader_root = _shader_dir()
+    asset = _shader_archive_asset()
+    emit("model_source", model=asset.asset_id, license=_ANIME4K_LICENSE,
+         installed=not _missing_shaders(shader_root), path=str(shader_root),
+         files=[describe_asset(asset)])
+    emit("complete", output=str(shader_root), size_bytes=asset.size_bytes, count=1)
+    return 0
+
+
+def op_import_shaders(args: argparse.Namespace) -> int:
+    if not args.accept_license:
+        return fail(
+            "license_not_accepted",
+            "Anime4K is MIT-licensed. Re-run with --accept-license after reviewing "
+            "https://github.com/bloc97/Anime4K/blob/v4.0.1/LICENSE.",
+        )
+    shader_root = _shader_dir()
+    shader_root.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        staged = stage_import(
+            Path(args.source), [_shader_archive_asset()], shader_root.parent,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 99, 1), stage=stage, eta_seconds=None))
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    try:
+        _install_shader_archive(staged[0][1], shader_root)
+    except Exception as exc:
+        return fail("shader_install_failed", str(exc))
+    finally:
+        discard_staged(staged)
     missing = _missing_shaders(shader_root)
     if missing:
         return fail("shader_install_failed", f"Installed pack is missing: {missing}")
@@ -671,6 +728,14 @@ def build_parser() -> argparse.ArgumentParser:
                              help="Download the pinned SHA-256-verified Anime4K shader pack.")
     shaders.add_argument("--accept-license", action="store_true",
                          help="Acknowledge the Anime4K MIT license before downloading.")
+    sub.add_parser("shaders-source",
+                   help="List the download link for the pinned Anime4K shader pack.")
+    imported = sub.add_parser("import-shaders",
+                              help="Install the pinned Anime4K shader pack from a local file.")
+    imported.add_argument("--from", required=True, dest="source",
+                          help="The downloaded shader archive, or the folder holding it.")
+    imported.add_argument("--accept-license", action="store_true",
+                          help="Acknowledge the Anime4K MIT license before importing.")
     return p
 
 
@@ -683,6 +748,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.op == "probe":  return op_probe(args)
         if args.op == "shader-status": return op_shader_status(args)
         if args.op == "download-shaders": return op_download_shaders(args)
+        if args.op == "shaders-source": return op_shaders_source(args)
+        if args.op == "import-shaders": return op_import_shaders(args)
         return fail("unknown_op", f"Unknown op: {args.op}")
     except KeyboardInterrupt:
         return fail("cancelled", "Cancelled by user.")

@@ -49,6 +49,7 @@ KNOWN_EVENTS = {
     "keyframes",# clipforge — lossless-cut keyframe inventory
     "proxy",    # clipforge — generated review proxy
     "model_status", # colorize — local model readiness
+    "model_source", # model packs — download links for an offline import
     "colorized",    # colorize — colourised image or video output
     "waveform_doc", # mediathumb — rendered waveform image
     "preset",   # gifstudio — known render presets

@@ -19,7 +19,18 @@ sys.path.insert(0, str(_parent))
 sys.path.insert(0, str(_here))
 sys.path.insert(0, str(_parent / "_lib"))
 from ucx_sidecar import emit
-from ucx_assets import AssetError, LicenseNotAccepted, VerifiedAsset, cached_asset, download_verified, enforce_offline
+from ucx_assets import (
+    AssetError,
+    ImportMismatch,
+    ImportMissing,
+    LicenseNotAccepted,
+    VerifiedAsset,
+    cached_asset,
+    describe_asset,
+    download_verified,
+    enforce_offline,
+    import_verified,
+)
 
 
 DEFAULT_MODEL = VerifiedAsset(
@@ -39,6 +50,41 @@ def _model_root(args: argparse.Namespace) -> Path:
 def fail(code: str, message: str) -> int:
     emit("error", code=code, message=message)
     return 1
+
+
+def _write_ready_marker(target: Path) -> None:
+    (target.with_suffix(target.suffix + ".sha256")).write_text(DEFAULT_MODEL.sha256, encoding="ascii")
+
+
+def _import_progress(stage: str, fraction: float) -> None:
+    emit("progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None)
+
+
+def model_source(args: argparse.Namespace) -> int:
+    root = _model_root(args)
+    target = cached_asset(root, DEFAULT_MODEL)
+    emit("model_source", model=DEFAULT_MODEL.asset_id, license=DEFAULT_MODEL.license,
+         installed=target is not None, path=str(root), files=[describe_asset(DEFAULT_MODEL)])
+    emit("complete", output=str(root), size_bytes=DEFAULT_MODEL.size_bytes, count=1)
+    return 0
+
+
+def import_model(args: argparse.Namespace) -> int:
+    try:
+        (target,) = import_verified(
+            _model_root(args), [DEFAULT_MODEL], Path(args.import_model),
+            accept_license=args.accept_license, progress=_import_progress)
+    except LicenseNotAccepted as exc:
+        return fail("license_not_accepted", str(exc))
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    _write_ready_marker(target)
+    emit("progress", percent=100.0, stage="Model ready", eta_seconds=0)
+    emit("complete", output=str(target), size_bytes=target.stat().st_size,
+         sha256=DEFAULT_MODEL.sha256, license=DEFAULT_MODEL.license)
+    return 0
 
 
 # ─── AlphaCut import ─────────────────────────────────────────────────────────
@@ -319,6 +365,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="Report whether the pinned default model is installed and valid.")
     p.add_argument("--accept-license", action="store_true",
                    help="Accept the model license before network access.")
+    p.add_argument("--model-source", action="store_true",
+                   help="List the download links, sizes, and SHA-256 digests of the pinned model.")
+    p.add_argument("--import-model", metavar="PATH",
+                   help="Install the pinned model from a downloaded file or folder, offline.")
     return p
 
 
@@ -327,6 +377,10 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.model_source:
+            return model_source(args)
+        if args.import_model:
+            return import_model(args)
         if args.check_model:
             target = cached_asset(_model_root(args), DEFAULT_MODEL)
             emit("model_status", ready=target is not None,
@@ -344,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
                 return fail("license_not_accepted", str(exc))
             except AssetError as exc:
                 return fail("model_integrity_failed", str(exc))
-            (target.with_suffix(target.suffix + ".sha256")).write_text(DEFAULT_MODEL.sha256, encoding="ascii")
+            _write_ready_marker(target)
             emit("complete", output=str(target), size_bytes=target.stat().st_size,
                  sha256=DEFAULT_MODEL.sha256, license=DEFAULT_MODEL.license)
             return 0

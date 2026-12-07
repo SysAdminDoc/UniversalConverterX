@@ -34,11 +34,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_sidecar import emit
 from ucx_assets import (
     AssetError,
+    ImportMismatch,
+    ImportMissing,
     LicenseNotAccepted,
     VerifiedAsset,
     cached_asset,
+    describe_asset,
     download_verified,
     enforce_offline,
+    import_verified,
 )
 
 
@@ -138,6 +142,35 @@ def op_download_model(args: argparse.Namespace) -> int:
         sha256=asset.sha256,
         license=asset.license,
     )
+    return 0
+
+
+def op_model_source(args: argparse.Namespace) -> int:
+    asset = DOWNLOADS[args.model]
+    root = _model_dir()
+    emit("model_source", model=asset.asset_id, license=asset.license,
+         installed=cached_asset(root, asset) is not None, path=str(root),
+         files=[describe_asset(asset)])
+    emit("complete", output=str(root), size_bytes=asset.size_bytes, count=1)
+    return 0
+
+
+def op_import_model(args: argparse.Namespace) -> int:
+    asset = DOWNLOADS[args.model]
+    try:
+        (target,) = import_verified(
+            _model_dir(), [asset], Path(args.source), accept_license=args.accept_license,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None),
+        )
+    except LicenseNotAccepted as exc:
+        return fail("license_not_accepted", str(exc))
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    emit("complete", output=str(target), size_bytes=target.stat().st_size,
+         model=asset.asset_id, sha256=asset.sha256, license=asset.license)
     return 0
 
 
@@ -244,6 +277,13 @@ def build_parser() -> argparse.ArgumentParser:
     download.add_argument("--model", required=True, choices=sorted(DOWNLOADS))
     download.add_argument("--accept-license", action="store_true", dest="accept_license")
     sub.add_parser("models", help="List pinned model aliases and readiness.")
+    source = sub.add_parser("model-source", help="List the download link for a pinned model.")
+    source.add_argument("--model", required=True, choices=sorted(DOWNLOADS))
+    imported = sub.add_parser("import-model", help="Install a pinned model from local files.")
+    imported.add_argument("--model", required=True, choices=sorted(DOWNLOADS))
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Downloaded model file, or a folder that holds it.")
+    imported.add_argument("--accept-license", action="store_true", dest="accept_license")
     return p
 
 
@@ -253,6 +293,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.op == "upscale": return op_upscale(args)
         if args.op == "download-model": return op_download_model(args)
         if args.op == "models":  return op_models(args)
+        if args.op == "model-source": return op_model_source(args)
+        if args.op == "import-model": return op_import_model(args)
         return fail("unknown_op", f"Unknown op: {args.op}")
     except KeyboardInterrupt:
         return fail("cancelled", "Cancelled by user.")

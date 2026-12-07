@@ -11,11 +11,15 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_lib"))
 from ucx_assets import (
+    ImportMismatch,
+    ImportMissing,
     IntegrityError,
     LicenseNotAccepted,
     VerifiedAsset,
+    describe_asset,
     download_verified,
     enforce_offline,
+    import_verified,
     validate_asset,
 )
 from ucx_sidecar import emit
@@ -116,6 +120,39 @@ def op_install(args: argparse.Namespace) -> int:
         complete += asset.size_bytes
     validate_model(root)
     emit("complete", output=str(root), size_bytes=total, count=len(MODEL_ASSETS))
+    return 0
+
+
+def op_model_source(args: argparse.Namespace) -> int:
+    root = model_dir(args.model_dir)
+    try:
+        validate_model(root)
+        installed = True
+    except IntegrityError:
+        installed = False
+    emit("model_source", model="chatterbox-turbo", license=LICENSE, installed=installed,
+         path=str(root), files=[describe_asset(asset) for asset in MODEL_ASSETS])
+    emit("complete", output=str(root), size_bytes=sum(a.size_bytes for a in MODEL_ASSETS),
+         count=len(MODEL_ASSETS))
+    return 0
+
+
+def op_import(args: argparse.Namespace) -> int:
+    root = model_dir(args.model_dir)
+    _safe_directory(root, create=True)
+    try:
+        import_verified(
+            root, MODEL_ASSETS, Path(args.source), accept_license=args.accept_license,
+            progress=lambda stage, fraction: emit(
+                "progress", percent=round(fraction * 100, 1), stage=stage, eta_seconds=None),
+        )
+    except ImportMissing as exc:
+        return fail("model_import_missing", str(exc))
+    except ImportMismatch as exc:
+        return fail("model_import_mismatch", str(exc))
+    validate_model(root)
+    emit("complete", output=str(root), size_bytes=sum(a.size_bytes for a in MODEL_ASSETS),
+         count=len(MODEL_ASSETS))
     return 0
 
 
@@ -226,6 +263,13 @@ def build_parser() -> argparse.ArgumentParser:
     install = sub.add_parser("install-model", help="Install the exact reviewed Chatterbox Turbo assets.")
     install.add_argument("--accept-license", action="store_true")
     install.add_argument("--model-dir")
+    source = sub.add_parser("model-source", help="List download links for the pinned model assets.")
+    source.add_argument("--model-dir")
+    imported = sub.add_parser("import-model", help="Install the pinned model assets from local files.")
+    imported.add_argument("--from", required=True, dest="source",
+                          help="Folder holding the downloaded model files.")
+    imported.add_argument("--accept-license", action="store_true")
+    imported.add_argument("--model-dir")
     probe = sub.add_parser("probe", help="Verify every pinned local model asset.")
     probe.add_argument("--model-dir")
     speak = sub.add_parser("speak", help="Clone a consented reference voice for UTF-8 text files.")
@@ -246,6 +290,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.op == "install-model":
             return op_install(args)
+        if args.op == "model-source":
+            return op_model_source(args)
+        if args.op == "import-model":
+            return op_import(args)
         if args.op == "probe":
             return op_probe(args)
         if args.op == "speak":

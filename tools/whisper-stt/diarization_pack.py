@@ -17,6 +17,14 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from ucx_assets import (
+    ImportProgress,
+    VerifiedAsset,
+    promote_staged,
+    stage_import,
+    validate_asset,
+)
+
 
 PACK_ID = "pyannote-speaker-diarization-3.1"
 PACK_SCHEMA_VERSION = 1
@@ -35,6 +43,30 @@ MANIFEST_FILENAME = "manifest.json"
 SEGMENTATION_FILENAME = "pyannote_model_segmentation-3.0.bin"
 EMBEDDING_FILENAME = "pyannote_model_wespeaker-voxceleb-resnet34-LM.bin"
 PACK_FILES = (CONFIG_FILENAME, SEGMENTATION_FILENAME, EMBEDDING_FILENAME)
+UPSTREAM_FILENAME = "pytorch_model.bin"
+
+
+def _model_asset(repo: str, revision: str, filename: str, size: int, sha256: str) -> VerifiedAsset:
+    return VerifiedAsset(
+        f"{repo}@{revision}", filename,
+        f"https://huggingface.co/{repo}/resolve/{revision}/{UPSTREAM_FILENAME}",
+        size, sha256, PACK_LICENSE)
+
+
+# segmentation-3.0 is gated, so the Hub hides its LFS oid from anonymous
+# callers. Its digest comes from a public copy whose LFS pointer has the same
+# git blob id as the gated file at this revision.
+SEGMENTATION_ASSET = _model_asset(
+    SEGMENTATION_REPO, SEGMENTATION_REVISION, SEGMENTATION_FILENAME, 5_905_440,
+    "da85c29829d4002daedd676e012936488234d9255e65e86dfab9bec6b1729298")
+EMBEDDING_ASSET = _model_asset(
+    EMBEDDING_REPO, EMBEDDING_REVISION, EMBEDDING_FILENAME, 26_645_418,
+    "366edf44f4c80889a3eb7a9d7bdf02c4aede3127f7dd15e274dcdb826b143c56")
+# Download order. Both upstream files are named pytorch_model.bin.
+MODEL_ASSETS = (SEGMENTATION_ASSET, EMBEDDING_ASSET)
+SOURCE_MESSAGE = (
+    f"{SEGMENTATION_REPO} is gated on Hugging Face. Sign in and accept its terms on the "
+    f"model page before its link will download. {EMBEDDING_REPO} is public.")
 
 LOCAL_CONFIG = f"""version: 3.1.0
 
@@ -224,10 +256,11 @@ def download_pack(target: Path, token: str) -> None:
     stage = Path(tempfile.mkdtemp(prefix=f".{PACK_ID}-", dir=target.parent))
     downloads = stage / ".downloads"
     try:
-        for repo, revision, filename, destination in (
-            (SEGMENTATION_REPO, SEGMENTATION_REVISION, "pytorch_model.bin", SEGMENTATION_FILENAME),
-            (EMBEDDING_REPO, EMBEDDING_REVISION, "pytorch_model.bin", EMBEDDING_FILENAME),
+        for repo, revision, asset in (
+            (SEGMENTATION_REPO, SEGMENTATION_REVISION, SEGMENTATION_ASSET),
+            (EMBEDDING_REPO, EMBEDDING_REVISION, EMBEDDING_ASSET),
         ):
+            destination = asset.filename
             source_dir = downloads / destination
             source_dir.mkdir(parents=True, exist_ok=True)
             snapshot_download(
@@ -235,18 +268,37 @@ def download_pack(target: Path, token: str) -> None:
                 revision=revision,
                 token=token,
                 local_dir=str(source_dir),
-                allow_patterns=[filename],
+                allow_patterns=[UPSTREAM_FILENAME],
             )
-            source = source_dir / filename
+            source = source_dir / UPSTREAM_FILENAME
             if not source.is_file():
-                raise RuntimeError(f"Hugging Face snapshot did not contain {repo}/{filename}")
+                raise RuntimeError(f"Hugging Face snapshot did not contain {repo}/{UPSTREAM_FILENAME}")
             shutil.copy2(source, stage / destination)
+            validate_asset(stage / destination, asset)
 
         (stage / CONFIG_FILENAME).write_text(LOCAL_CONFIG, encoding="utf-8")
         _write_manifest(stage)
         ready, reason = validate_pack(stage)
         if not ready:
             raise RuntimeError(f"Downloaded model pack failed validation: {reason}")
+        _promote(stage, target)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage, ignore_errors=True)
+
+
+def import_pack(target: Path, source: Path, progress: ImportProgress | None = None) -> None:
+    """Build the pack from locally downloaded model files with no network access."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=f".{PACK_ID}-", suffix=".part", dir=target.parent))
+    try:
+        staged = stage_import(source, MODEL_ASSETS, stage, progress=progress)
+        promote_staged(stage, staged)
+        (stage / CONFIG_FILENAME).write_text(LOCAL_CONFIG, encoding="utf-8")
+        _write_manifest(stage)
+        ready, reason = validate_pack(stage)
+        if not ready:
+            raise RuntimeError(f"Imported model pack failed validation: {reason}")
         _promote(stage, target)
     finally:
         if stage.exists():
