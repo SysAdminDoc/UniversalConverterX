@@ -478,16 +478,23 @@ public class ConversionOrchestrator : IConversionOrchestrator
         var source = new FileFormat(inputExt, GetMimeType(inputExt), DetermineCategory(inputExt));
         var target = new FileFormat(outputExt, GetMimeType(outputExt), DetermineCategory(outputExt));
 
-        // Find highest priority converter that supports this conversion
+        // Highest priority converter that supports this conversion and whose program is
+        // installed. A higher-priority tool that isn't installed (libvips for PNG to JPG,
+        // say) must not shadow one that is. When none of them is installed, keep the
+        // preferred one so the failure names the tool worth installing.
+        IConverterStrategy? preferred = null;
         foreach (var converter in _converters)
         {
-            if (converter.CanConvert(source, target))
-            {
+            if (!converter.CanConvert(source, target))
+                continue;
+
+            if (converter.ResolveExecutablePath() is not null)
                 return converter;
-            }
+
+            preferred ??= converter;
         }
 
-        return null;
+        return preferred;
     }
 
     public IReadOnlyCollection<IConverterStrategy> GetConverters() => _converters.AsReadOnly();

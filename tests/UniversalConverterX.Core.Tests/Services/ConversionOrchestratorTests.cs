@@ -656,6 +656,50 @@ public class ConversionOrchestratorTests
         _orchestrator.GetBestConverter("mp4", "").Should().BeNull();
     }
 
+    [Fact]
+    public void GetBestConverter_ShouldSkipAPreferredConverterWhoseToolIsNotInstalled()
+    {
+        // converter1 outranks converter2, but only converter2's program is on this PC.
+        _converterMock2.Setup(x => x.ResolveExecutablePath()).Returns(@"C:\tools\converter2.exe");
+
+        _orchestrator.GetBestConverter("png", "jpg")!.Id.Should().Be("converter2");
+    }
+
+    [Fact]
+    public void GetBestConverter_WhenNoToolIsInstalled_ShouldKeepThePreferredConverter()
+    {
+        // The failure then names the tool the user is best off installing.
+        _orchestrator.GetBestConverter("png", "jpg")!.Id.Should().Be("converter1");
+    }
+
+    [Fact]
+    public async Task ConvertAsync_ShouldRunTheInstalledConverterWhenThePreferredOneIsMissing()
+    {
+        var job = CreateTestJob("input.png", "output.jpg");
+        _converterMock2.Setup(x => x.ResolveExecutablePath()).Returns(@"C:\tools\converter2.exe");
+        _converterMock2.Setup(x => x.ConvertAsync(
+            It.IsAny<ConversionJob>(),
+            It.IsAny<IProgress<ConversionProgress>>(),
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ConversionResult.Succeeded(job, job.OutputPath, TimeSpan.Zero, "converter2"));
+        var orchestrator = new ConversionOrchestrator(
+            new List<IConverterStrategy> { _converterMock1.Object, _converterMock2.Object },
+            _optionsMock.Object,
+            new StubVersionProbe(null),
+            _loggerMock.Object);
+
+        var result = await orchestrator.ConvertAsync(
+            job,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue();
+        job.ConverterUsed.Should().Be("converter2");
+        _converterMock1.Verify(x => x.ConvertAsync(
+            It.IsAny<ConversionJob>(),
+            It.IsAny<IProgress<ConversionProgress>>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private static ConversionJob CreateTestJob(string input, string output)
     {
         return new ConversionJob

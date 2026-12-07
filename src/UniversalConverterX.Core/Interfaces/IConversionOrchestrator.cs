@@ -38,7 +38,8 @@ public interface IConversionOrchestrator
     IReadOnlyCollection<string> GetOutputFormatsFor(string inputPath);
 
     /// <summary>
-    /// Get the best converter for a specific conversion
+    /// Get the best converter for a specific conversion: the highest priority one whose
+    /// program is installed, or the highest priority one when none is.
     /// </summary>
     IConverterStrategy? GetBestConverter(string inputExtension, string outputExtension);
 
