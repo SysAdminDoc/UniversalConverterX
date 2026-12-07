@@ -115,6 +115,22 @@ winget install SysAdminDoc.UniversalConverterX
 
 The installer includes a pinned FFmpeg 8.1.2 build. Optional runtimes are installed from **Settings > Converter Tools** or with `ucx tools download <tool>`. Downloads supported by UCX use pinned HTTPS sources, exact sizes, and SHA-256 verification.
 
+### Offline and air-gapped PCs
+
+You don't need internet on the PC that runs UCX. On a connected machine, open the links it gives you, download the files, and carry them over on a USB drive.
+
+- **Converter tools:** in **Settings > Converter Tools**, the code button beside a tool shows its download link, size, SHA-256 and a QR code you can scan with a phone. `ucx tools links` prints the same list (add `--qr` for QR codes, `--json` for scripts).
+- **Import them:** **Import downloaded files** in the same section, or `ucx tools import <file or folder>`. Every file has to match its pinned size and SHA-256 before it's installed. Add `--tool <name>` when a file name doesn't say which tool it is.
+- **AI model packs:** **Settings > AI Model Packs** lists every pack with the same code button and an import button, and the pages that need a model offer both next to their download button.
+
+### Portable mode
+
+Turn on **Settings > Advanced > Portable mode** and restart. UCX then keeps everything in a `data` folder next to `UniversalConverterX.exe`: settings, queues, history, logs, presets, downloaded tools, model packs and its temp files. The tools it runs keep their caches and profiles there too (Calibre, Inkscape, Deno, the AI engines' model caches). The `ucx` command in the `cli` folder uses the same folder. AI engines are only looked for inside the app folder, and Windows notifications and the taskbar jump list are turned off, since both write to the registry.
+
+Converter tools already installed on the PC, like FFmpeg on the PATH or LibreOffice in Program Files, still get used when UCX finds them. Moving the folder to another drive letter is fine; the tools and temp folders follow it.
+
+Portable mode is just a file named `UniversalConverterX.portable` next to the exe. Delete it (or turn the switch off) to go back to your Windows profile. Your old settings aren't copied either way.
+
 ## Supported platform and release matrix
 
 The supported desktop floor is Windows 10 21H2 (build 19044). Source builds use the .NET 10 SDK and Windows App SDK 2.3.1. Portable, MSIX, and ARM64 app hosts are self-contained.

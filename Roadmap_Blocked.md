@@ -21,6 +21,8 @@ components but rejects the runtime processor/encode path, so only the guarded
 fallback can be verified here. Run the same smoke on a supporting device to
 capture positive-path evidence; no product code or fallback work remains.
 
+Re-tested 2026-12-07 on the RTX 4070 SUPER with driver 610.88 and the bundled FFmpeg 8.1.2: `hwupload` into a D3D12 frame still fails with EINVAL before `scale_d3d12` or `h264_d3d12va` run, so only the fallback can be shown here.
+
 ---
 
 ### 47. Qualcomm QNN On-Device Validation
@@ -51,16 +53,8 @@ x64-emulated and ARM64 Python sidecars. The available x64 host proved the
 cross-publish, PE architecture gate, and negative provider path but cannot
 produce genuine Snapdragon runtime evidence. No remaining source/build work is
 hidden behind this entry.
----
 
-### 214. Running-app visual/theme pass and page-body audit
-
-The requested running-app light/dark captures and route-by-route visual
-verification are blocked in this environment. `AGENTS.md` requires operator
-display isolation, and no isolated virtual-display runner is available, so a
-headless source audit cannot satisfy the capture and `--ui-smoke` acceptance
-criteria. Revisit on an isolated virtual-display or CI runner.
-
+Re-checked 2026-12-07: still no Snapdragon device available.
 ---
 
 ### 134. Opus 1.6 HD interoperability validation
@@ -78,136 +72,19 @@ repository/environment. Revisit when an upstream-integrated, pinned build and
 headless player fixtures are available; no remaining UCX guard work is hidden
 behind this entry.
 
-## Roadmap cleanup — 2026-08-10 — tools/videocrush/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- AI upscaling via Real-ESRGAN / Video2X as pre-pass
-
-- Auto-subtitle via Whisper during encode
-
-- Scene-detect cut + trim suggestions (ffmpeg select filter with preview)
-
-- Built-in GIF creator with palette optimization
-
-- Cloud-target upload (S3 / R2 / Backblaze / SFTP) after encode
-
-- Battery-aware encoding (pause on battery, resume on AC)
-
-## Roadmap cleanup — 2026-08-10 — tools/vertigo/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- [~] **T4b · Pyannote speaker diarization** · v0.11.0 · WhisperX (BSD-2) + pyannote (MIT)
-  `core.diarize` module landed with `diarize()` + `align_to_faces()`;
-  UI wiring deferred because it requires a HuggingFace token +
-  terms-acceptance flow. Users who opt in can drive the module
-  directly.
-
-
-- [~] **B-roll auto-insertion** · `core.broll` planner module
-  (KeyBERT + Pexels + CLIP); UI deferred because Pexels requires a
-  free API key / signup. Planner is importable for users who want
-  to drive it programmatically.
+Re-tested 2026-12-07: the bundled FFmpeg 8.1.2 libopus encoder still lists only 48000, 24000, 16000, 12000 and 8000 Hz.
 
 ---
 
-## Roadmap cleanup — 2026-08-10 — tools/clipforge/ROADMAP.md
+### Portable mode as the default for the portable ZIP
 
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
+Portable mode now exists (Settings > Advanced, or a `UniversalConverterX.portable`
+file next to the exe), and every data path, temp folder, model cache and tool
+search follows it. It's off unless the user turns it on, including in the
+portable ZIP.
 
-Blocked items moved from the actionable roadmap:
-
-- Optional GPU upscaler swap (waifu2x-ncnn-vulkan, anime4k) alongside Real-ESRGAN
-
-- Built-in "Discord-safe" auto-bitrate solver that hits an exact target file size in one pass via VBR bitrate math
-
-- Drag-and-drop `.srt` onto the player to preview burned subs before export
-
-- Color grade panel with 1D/3D LUT stacking and side-by-side before/after split
-
-- Project watermark presets (logo PNG with position, opacity, fade-in/out)
-
-- Mini web UI mode for headless render boxes (Flask + the same FFmpeg core)
-
-## Roadmap cleanup — 2026-08-10 — tools/gifstudio/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- **Motion-tracked sticker** — OpenCV.js-based point tracking so a sticker follows a subject
-  across frames.
-
-- **AI caption suggestion** using an in-browser speech-to-text on source audio.
-
-- **Automatic thumbnail choice** — detect best frame (least blur / best composition) to use as
-  preview thumbnail.
-
-- **Batch mode** — apply the same edits to multiple source videos.
-
-- **Embeddable share page** — after export, generate a standalone HTML page with the GIF + loop
-  control the user can host themselves.
-
-- **Plugin hooks** — JS plugin API for community filters/effects.
-
-## Roadmap cleanup — 2026-08-10 — tools/framesnap/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- **Frame similarity search** — perceptual hash across all frames, find near-duplicate frames;
-  useful for dedup before contact-sheet export.
-
-- **OCR on extracted frames** (Tesseract) — export a `frames.txt` of detected text per mark.
-
-- **QR/barcode detection** on the current frame for debugging-shot workflows.
-
-- **Custom scrubber shortcuts** — configurable mouse-wheel step size per video (persisted per
-  file).
-
-- **Cloud sync of sessions** — optional `.fsnap` + video-hash in Dropbox/GDrive so marks travel
-  with the user.
-
-- **Side-by-side A/B viewer** for comparing two files at the same frame position.
-
-## Roadmap cleanup — 2026-08-10 — tools/lipsight/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- Real-time webcam mode: live captions from the user's face
-
-- Language support beyond English (LRS-Mandarin, LRS-French datasets exist)
-
-- Deaf-accessibility mode: large, high-contrast captions rendered on top of the video preview
-
-- On-device mobile (Android/iOS) port with TFLite-quantized model
-
-- Federated correction contribution (opt-in): user-corrected transcriptions flow back to a public fine-tuning dataset
-
-- Watermark detection: auto-flag if video has TikTok/YouTube/IG watermark that obscures the mouth
-
-## Roadmap cleanup — 2026-08-10 — tools/heicshift/ROADMAP.md
-
-**Blocked on:** The source roadmap marked this work as parked, optional, or dependent on external input.
-
-Blocked items moved from the actionable roadmap:
-
-- Web-worker-style parallel decode via subprocess pool to sidestep Python GIL
-
-- Face-aware quality: detect faces, hold higher quality in face regions (JPEG ROI, AVIF film-grain off)
-
-- Perceptual quality target: `--target-ssim 0.98` binary-searches quality instead of a fixed KB goal
-
-- Drag-to-dock mini-window mode for quick single-file conversions
-
-- Plugin system: drop `.py` into `~/.heicshift/plugins/` to register a new decoder or post-processor
-
-- Self-updater checking GitHub releases (opt-in)
+**Blocker:** a product decision. Shipping the marker inside the portable ZIP
+would make that download fully self-contained out of the box, but people who
+already run the ZIP would start with empty settings, history and tools after
+updating, since nothing is copied from the profile folder. Turning it on needs
+either that call or a one-time "copy my settings over" step first.

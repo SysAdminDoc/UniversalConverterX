@@ -4,6 +4,26 @@ All notable changes to UniversalConverterX will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Russian translation, picked under **Settings > Display language**. (#2)
+- Converter tools can be set up on a PC with no internet. The code button next to each tool in **Settings > Converter Tools** shows the exact download link, size and SHA-256 with a QR code for your phone, and **Import downloaded files** installs what you carried over after checking it against the pinned checksum. (#1)
+- `ucx tools links` prints the same links (`--qr` draws QR codes in the terminal, `--json` is for scripts), and `ucx tools import <file or folder>` installs the downloaded files. (#1)
+- AI model packs work offline too. **Settings > AI Model Packs** and the pages that need a model show every file a pack needs, and import checks each one before anything is replaced. (#1)
+- Portable mode under **Settings > Advanced**. Settings, history, logs, presets, downloaded tools, models and temp files then live in a `data` folder next to the app, along with the caches and profiles of the tools it runs. AI engines are only looked for inside the app folder, and Windows notifications and the jump list stay off. (#1)
+
+### Fixed
+
+- Eight status messages stayed in English in every language, and a few sentences were glued together from English pieces. (#2)
+- ImageMagick and potrace downloads pointed at addresses that no longer work. libheif now says there's no download for it instead of failing. (#1)
+- pandoc couldn't be installed because the downloader grabbed its .msi installer instead of the zip. (#1)
+- A tool installed or replaced while the app was open kept showing as missing or at its old version until a restart. (#1)
+- `ucx tools check` never finished on a PC with LibreOffice installed. Version checks now run the console builds of LibreOffice and Inkscape, and the check gives up on a tool after 10 seconds. (#1)
+- A portable copy opened from a new drive letter, or copied to another folder, kept using the old location's tools and temp folders. (#1)
+- The `ucx` command in the `cli` folder looked for tools somewhere other than the app until settings were saved once. (#1)
+- Choosing a display language could stop the app from starting. (#2)
+- Tool descriptions in **Settings > Converter Tools** stayed in English in every language. (#2)
+
 ## [2.36.2] (2026-09-07)
 
 ### Changed
