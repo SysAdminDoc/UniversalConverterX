@@ -68,9 +68,10 @@ internal static class UiTestHooks
 
     /// <summary>
     /// Makes the real shell render without touching the operator's visible
-    /// desktop or stealing foreground focus. WinUI cannot initialize on a raw
-    /// private desktop, so the smoke runner uses a composited window placed
-    /// beyond the complete virtual-screen rectangle instead.
+    /// desktop or stealing foreground focus. The window is composited and
+    /// placed beyond the complete virtual-screen rectangle. It also runs on a
+    /// private desktop made for the smoke run, which keeps it off the visible
+    /// desktop entirely.
     /// </summary>
     internal static void ShowOffscreen(Window window)
     {
@@ -79,7 +80,15 @@ internal static class UiTestHooks
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
         var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
         var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
-        appWindow.IsShownInSwitchers = false;
+        try
+        {
+            appWindow.IsShownInSwitchers = false;
+        }
+        catch (NotImplementedException)
+        {
+            // A desktop with no shell, such as a private desktop made for the
+            // smoke run, has no task switcher to hide from.
+        }
 
         // Windows can clamp a newly shown top-level window partly back onto a
         // physical monitor. Make it non-activating and fully transparent while
