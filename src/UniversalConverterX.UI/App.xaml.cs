@@ -99,11 +99,11 @@ public partial class App : Application
         if (string.Equals(Environment.GetEnvironmentVariable("UCX_PSEUDO_LOCALE"), "1", StringComparison.OrdinalIgnoreCase)
             || string.Equals(Environment.GetEnvironmentVariable("UCX_PSEUDO_LOCALE"), "true", StringComparison.OrdinalIgnoreCase))
         {
-            Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = "qps-ploc";
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = "qps-ploc";
         }
         else if (!string.IsNullOrWhiteSpace(language) && supported.Contains(language))
         {
-            Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language;
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride = language;
         }
     }
 

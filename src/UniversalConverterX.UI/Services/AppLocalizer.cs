@@ -85,7 +85,7 @@ public static class AppLocalizer
             try
             {
                 return string.Equals(
-                    Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride,
+                    Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride,
                     "qps-ploc",
                     StringComparison.OrdinalIgnoreCase);
             }
