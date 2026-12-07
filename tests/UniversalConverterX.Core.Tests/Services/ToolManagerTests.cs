@@ -250,5 +250,17 @@ public class ToolManagerTests
         public ToolDownloadInfo? GetToolDownloadInfo(string toolName) => null;
 
         public IReadOnlyList<string> GetDownloadableTools() => [];
+
+        public ToolOfflineSource? GetOfflineSource(string toolName) => null;
+
+        public IReadOnlyList<ToolOfflineSource> GetOfflineSources() => [];
+
+        public string? IdentifyToolFile(string filePath) => null;
+
+        public Task<ToolImportResult> ImportToolAsync(
+            string toolName,
+            string filePath,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ToolImportResult(false, toolName, null, null, false, "not used"));
     }
 }

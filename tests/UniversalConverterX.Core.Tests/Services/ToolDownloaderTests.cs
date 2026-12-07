@@ -431,6 +431,253 @@ public class ToolDownloaderTests : IDisposable
         File.ReadAllBytes(ExpectedToolPath("pandoc")).Should().Equal([3, 1, 4]);
     }
 
+    [Fact]
+    public void GetOfflineSource_ForPinnedTool_GivesTheExactFileAndChecksumWithoutCallingOut()
+    {
+        Assert.SkipUnless(IsWindowsX64, "The pinned build is a Windows x64 file.");
+        var handler = new CountingHandler();
+        var downloader = CreateDownloader(handler);
+
+        var source = downloader.GetOfflineSource("FFmpeg");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().Be(
+            "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-06-30-13-34/ffmpeg-n8.1.2-21-gce3c09c101-win64-gpl-8.1.zip");
+        source.Link.Should().Be(source.DownloadUrl);
+        source.FileName.Should().Be("ffmpeg-n8.1.2-21-gce3c09c101-win64-gpl-8.1.zip");
+        source.Sha256.Should().Be("682361e32c9631caec09e5d9f09077101c9ed90c14e275f62014fefa6d397990");
+        source.Version.Should().Be("8.1.2");
+        source.CanImport.Should().BeTrue();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetOfflineSource_ForToolThatFollowsItsLatestRelease_UsesTheFixedLatestAddress()
+    {
+        Assert.SkipUnless(IsWindowsX64, "The file name below is the Windows x64 one.");
+        var source = CreateDownloader(new CountingHandler()).GetOfflineSource("yt-dlp");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().Be("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe");
+        source.PageUrl.Should().Be("https://github.com/yt-dlp/yt-dlp/releases/latest");
+        source.FileName.Should().Be("yt-dlp.exe");
+        source.Sha256.Should().BeNull();
+        source.CanImport.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GetOfflineSource_WhenTheFileNameCarriesAVersion_GivesTheReleasePage()
+    {
+        var source = CreateDownloader(new CountingHandler()).GetOfflineSource("pandoc");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().BeNull();
+        source.Link.Should().Be("https://github.com/jgm/pandoc/releases/latest");
+        source.CanImport.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GetOfflineSource_ForToolWithItsOwnInstaller_GivesTheVendorPageAndNoImport()
+    {
+        var source = CreateDownloader(new CountingHandler()).GetOfflineSource("libreoffice");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().BeNull();
+        source.PageUrl.Should().Be("https://www.libreoffice.org/download/download-libreoffice/");
+        source.CanImport.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetOfflineSource_ShouldCoverEveryToolTheToolManagerLists()
+    {
+        var options = Options.Create(new ConverterXOptions
+        {
+            ToolsBasePath = _toolsBasePath,
+            SearchSystemTools = false,
+        });
+        var downloader = CreateDownloader(new CountingHandler());
+
+        foreach (var tool in new ToolManager(options, downloader).GetAvailableTools())
+        {
+            var source = downloader.GetOfflineSource(tool.Id);
+
+            source.Should().NotBeNull($"{tool.Id} is listed in Settings");
+            Uri.TryCreate(source!.Link, UriKind.Absolute, out var link).Should().BeTrue(tool.Id);
+            link!.Scheme.Should().Be("https", tool.Id);
+        }
+
+        downloader.GetOfflineSources().Select(source => source.ToolName)
+            .Should().OnlyHaveUniqueItems()
+            .And.Contain(["ffmpeg", "imagemagick", "potrace", "libheif", "7zip"]);
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_WithThePinnedFile_ShouldInstallWithoutLeavingTheToolsFolder()
+    {
+        var exeName = "ffmpeg" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var companionName = "ffprobe" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip(
+            ("build/bin/" + exeName, [1, 2, 3]),
+            ("build/bin/" + companionName, [4, 5, 6]),
+            ("build/LICENSE.txt", [7]));
+        var file = WriteIncomingFile("ffmpeg-build.zip", payload);
+        var handler = new CountingHandler();
+        var downloader = CreateDownloader(handler);
+        var info = downloader.GetToolDownloadInfo("ffmpeg");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        info.RequireReleaseVersionMatch = false;
+
+        var result = await downloader.ImportToolAsync(
+            "ffmpeg",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        result.ChecksumVerified.Should().BeTrue();
+        result.Sha256.Should().Be(Sha256(payload));
+        File.ReadAllBytes(ExpectedToolPath("ffmpeg")).Should().Equal([1, 2, 3]);
+        File.ReadAllBytes(Path.Combine(_toolsBasePath, "bin", companionName)).Should().Equal([4, 5, 6]);
+        File.Exists(Path.Combine(_toolsBasePath, "bin", "LICENSE.txt")).Should().BeFalse();
+        Directory.GetFileSystemEntries(_toolsBasePath).Select(entry => Path.GetFileName(entry)).Should().Equal(["bin"]);
+        Directory.GetFileSystemEntries(_incomingPath).Select(entry => Path.GetFileName(entry)).Should().Equal(["ffmpeg-build.zip"]);
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_WithAnotherFileThanThePinnedOne_ShouldLeaveTheInstalledToolAlone()
+    {
+        var previousBytes = new byte[] { 9, 9, 9 };
+        await File.WriteAllBytesAsync(
+            ExpectedToolPathAfterCreatingBin("ffmpeg"),
+            previousBytes,
+            TestContext.Current.CancellationToken);
+        var exeName = "ffmpeg" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip((exeName, [1, 2, 3]));
+        var file = WriteIncomingFile("ffmpeg-other.zip", payload);
+        var downloader = CreateDownloader(new CountingHandler());
+        var info = downloader.GetToolDownloadInfo("ffmpeg");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = new string('0', 64);
+
+        var result = await downloader.ImportToolAsync(
+            "ffmpeg",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ChecksumVerified.Should().BeFalse();
+        result.Sha256.Should().Be(Sha256(payload));
+        result.ErrorMessage.Should().Contain("Expected SHA-256").And.Contain(Sha256(payload));
+        File.ReadAllBytes(ExpectedToolPath("ffmpeg")).Should().Equal(previousBytes);
+        Directory.GetFileSystemEntries(_toolsBasePath).Select(entry => Path.GetFileName(entry)).Should().Equal(["bin"]);
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_OverAnInstalledTool_ShouldKeepTheOldCopyForRollback()
+    {
+        var exeName = "ffmpeg" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        await File.WriteAllBytesAsync(
+            ExpectedToolPathAfterCreatingBin("ffmpeg"),
+            [7, 7, 7],
+            TestContext.Current.CancellationToken);
+        var payload = CreateZip((exeName, [1, 2, 3]));
+        var file = WriteIncomingFile("ffmpeg-build.zip", payload);
+        var downloader = CreateDownloader(new CountingHandler());
+        var info = downloader.GetToolDownloadInfo("ffmpeg");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        info.RequireReleaseVersionMatch = false;
+
+        var result = await downloader.ImportToolAsync(
+            "ffmpeg",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        File.ReadAllBytes(ExpectedToolPath("ffmpeg")).Should().Equal([1, 2, 3]);
+        var rollbackDirs = Directory.GetDirectories(Path.Combine(_toolsBasePath, "rollback", "ffmpeg"));
+        rollbackDirs.Should().ContainSingle();
+        File.ReadAllBytes(Path.Combine(rollbackDirs[0], exeName)).Should().Equal([7, 7, 7]);
+    }
+
+    [Theory]
+    [InlineData("yt-dlp")]
+    [InlineData("yt-dlp (1)")]
+    public async Task ImportToolAsync_ForToolWithoutAPin_ShouldAcceptTheFileAndReportItsChecksum(string baseName)
+    {
+        var payload = new byte[] { 7, 6, 5, 4 };
+        var file = WriteIncomingFile(baseName + (OperatingSystem.IsWindows() ? ".exe" : ""), payload);
+        var handler = new CountingHandler();
+        var downloader = CreateDownloader(handler);
+        var info = downloader.GetToolDownloadInfo("yt-dlp");
+        info.Should().NotBeNull();
+        info!.AssetNames = info.AssetNames!.Keys.ToDictionary(
+            key => key,
+            _ => OperatingSystem.IsWindows() ? "yt-dlp.exe" : "yt-dlp");
+
+        var result = await downloader.ImportToolAsync(
+            "yt-dlp",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        result.ChecksumVerified.Should().BeFalse();
+        result.Sha256.Should().Be(Sha256(payload));
+        File.ReadAllBytes(ExpectedToolPath("yt-dlp")).Should().Equal(payload);
+        Directory.GetFileSystemEntries(_toolsBasePath).Select(entry => Path.GetFileName(entry)).Should().Equal(["bin"]);
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_ForToolWithItsOwnInstaller_ShouldExplainThereIsNothingToImport()
+    {
+        var file = WriteIncomingFile("LibreOffice_Win_x86-64.msi", [1]);
+
+        var result = await CreateDownloader(new CountingHandler()).ImportToolAsync(
+            "libreoffice",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("own installer");
+    }
+
+    [Fact]
+    public void IdentifyToolFile_ShouldRecognizeDownloadsByNameOrContents()
+    {
+        var downloader = CreateDownloader(new CountingHandler());
+        var exeSuffix = OperatingSystem.IsWindows() ? ".exe" : "";
+        var pandocZip = WriteIncomingFile(
+            "renamed-on-the-phone.zip",
+            CreateZip(("pandoc-3.14/pandoc" + exeSuffix, [1])));
+        var unrelatedZip = WriteIncomingFile("photos.zip", CreateZip(("holiday.jpg", [1])));
+        var brokenZip = WriteIncomingFile("broken.zip", [1, 2, 3]);
+
+        downloader.IdentifyToolFile(pandocZip).Should().Be("pandoc");
+        downloader.IdentifyToolFile(unrelatedZip).Should().BeNull();
+        downloader.IdentifyToolFile(brokenZip).Should().BeNull();
+        downloader.IdentifyToolFile(Path.Combine(_incomingPath, "notes.txt")).Should().BeNull();
+        downloader.IdentifyToolFile(Path.Combine(_incomingPath, "deno (2)" + exeSuffix)).Should().Be("deno");
+
+        var pinnedName = downloader.GetOfflineSource("ffmpeg")?.FileName;
+        if (pinnedName is not null)
+            downloader.IdentifyToolFile(Path.Combine(_incomingPath, pinnedName)).Should().Be("ffmpeg");
+    }
+
+    [Theory]
+    [InlineData("yt-dlp (1).exe", "yt-dlp.exe")]
+    [InlineData("deno-x86_64-pc-windows-msvc (12).zip", "deno-x86_64-pc-windows-msvc.zip")]
+    [InlineData("yt-dlp_linux (3)", "yt-dlp_linux")]
+    [InlineData("tool (final).zip", "tool (final).zip")]
+    [InlineData("a (1) b.zip", "a (1) b.zip")]
+    [InlineData(" (1).zip", " (1).zip")]
+    [InlineData("plain.zip", "plain.zip")]
+    public void NormalizeImportedFileName_ShouldDropOnlyABrowserCopyNumber(string fileName, string expected)
+    {
+        ToolDownloader.NormalizeImportedFileName(fileName).Should().Be(expected);
+    }
+
     public void Dispose()
     {
         foreach (var path in new[] { _toolsBasePath, _incomingPath })
@@ -450,6 +697,12 @@ public class ToolDownloaderTests : IDisposable
         var path = Path.Combine(_incomingPath, name);
         File.WriteAllBytes(path, content);
         return path;
+    }
+
+    private string ExpectedToolPathAfterCreatingBin(string executableName)
+    {
+        Directory.CreateDirectory(Path.Combine(_toolsBasePath, "bin"));
+        return ExpectedToolPath(executableName);
     }
 
     private ToolDownloader CreateDownloader(byte[] payload)

@@ -37,6 +37,18 @@ public class ToolDownloader : IToolDownloader
     private static readonly string _platform = GetPlatformIdentifier();
     private static readonly string _architecture = GetArchitectureIdentifier();
 
+    // Tools that ship as their own installer. The app finds them once they are
+    // installed but cannot set them up, so all it can offer is where to go.
+    private static readonly Dictionary<string, string> ManualInstallPages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["calibre"] = "https://calibre-ebook.com/download",
+        ["libreoffice"] = "https://www.libreoffice.org/download/download-libreoffice/",
+        ["7zip"] = "https://www.7-zip.org/download.html",
+        ["inkscape"] = "https://inkscape.org/release/",
+        ["ghostscript"] = "https://ghostscript.com/releases/gsdnld.html",
+        ["rife-ncnn-vulkan"] = "https://github.com/nihui/rife-ncnn-vulkan/releases/latest",
+    };
+
     public ToolDownloader(
         IOptions<ConverterXOptions> options,
         HttpClient httpClient,
@@ -278,6 +290,281 @@ public class ToolDownloader : IToolDownloader
         return _toolDownloadInfo.Keys.ToList();
     }
 
+    /// <summary>
+    /// Where a tool can be fetched by hand. Worked out without touching the
+    /// network, so a PC with no connection can show the link (and a QR code of
+    /// it) for another device to download from.
+    /// </summary>
+    public ToolOfflineSource? GetOfflineSource(string toolName)
+    {
+        toolName = toolName.ToLowerInvariant();
+        if (_toolDownloadInfo.TryGetValue(toolName, out var downloadInfo))
+            return BuildOfflineSource(downloadInfo);
+
+        return ManualInstallPages.TryGetValue(toolName, out var page)
+            ? new ToolOfflineSource(toolName, null, page, null, null, null, CanImport: false)
+            : null;
+    }
+
+    /// <summary>
+    /// Offline sources for every tool the app knows a place to get.
+    /// </summary>
+    public IReadOnlyList<ToolOfflineSource> GetOfflineSources() =>
+        _toolDownloadInfo.Keys
+            .Concat(ManualInstallPages.Keys)
+            .Select(GetOfflineSource)
+            .OfType<ToolOfflineSource>()
+            .ToList();
+
+    /// <summary>
+    /// Works out which tool a downloaded file belongs to: by the file name the
+    /// offline source gives, by the tool's own executable name, or by finding
+    /// that executable inside a zip. Returns null when nothing matches.
+    /// </summary>
+    public string? IdentifyToolFile(string filePath)
+    {
+        var fileName = NormalizeImportedFileName(Path.GetFileName(filePath));
+        if (string.IsNullOrEmpty(fileName))
+            return null;
+
+        foreach (var info in _toolDownloadInfo.Values)
+        {
+            var expected = BuildOfflineSource(info)?.FileName;
+            if (expected is not null && expected.Equals(fileName, StringComparison.OrdinalIgnoreCase))
+                return info.ToolName;
+        }
+
+        foreach (var info in _toolDownloadInfo.Values)
+        {
+            if (GetExecutableFileName(info).Equals(fileName, StringComparison.OrdinalIgnoreCase))
+                return info.ToolName;
+        }
+
+        if (!fileName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || !File.Exists(filePath))
+            return null;
+
+        try
+        {
+            using var archive = ZipFile.OpenRead(filePath);
+            var entryNames = archive.Entries
+                .Select(entry => entry.Name)
+                .Where(name => !string.IsNullOrEmpty(name))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return _toolDownloadInfo.Values
+                .FirstOrDefault(info => entryNames.Contains(GetExecutableFileName(info)))
+                ?.ToolName;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogDebug(ex, "Could not read {File} as a zip while identifying it", filePath);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Installs a tool from a file the user downloaded elsewhere. The file is
+    /// checked against the pinned SHA-256 when the app ships one, unpacked in
+    /// a folder inside the tools directory, and promoted the same way a
+    /// download is, so the previous copy is kept for rollback. Nothing is
+    /// written outside the tools directory.
+    /// </summary>
+    public async Task<ToolImportResult> ImportToolAsync(
+        string toolName,
+        string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        toolName = toolName.ToLowerInvariant();
+
+        ToolImportResult Failed(string message, string? sha256 = null) =>
+            new(false, toolName, null, sha256, ChecksumVerified: false, message);
+
+        if (!_toolDownloadInfo.TryGetValue(toolName, out var downloadInfo))
+        {
+            return Failed(ManualInstallPages.ContainsKey(toolName)
+                ? $"{toolName} comes with its own installer, so there is nothing to import. Run that installer on this PC."
+                : $"Unknown tool: {toolName}");
+        }
+
+        if (!File.Exists(filePath))
+            return Failed($"File not found: {filePath}");
+
+        string? fileChecksum = null;
+        var workPath = Path.Combine(_options.ToolsBasePath, $".import-{Guid.NewGuid():N}");
+        try
+        {
+            var maxBytes = downloadInfo.MaxDownloadBytes ?? DefaultMaxDownloadBytes;
+            var length = new FileInfo(filePath).Length;
+            if (length > maxBytes)
+                return Failed($"{Path.GetFileName(filePath)} is {length:N0} bytes, over the {maxBytes:N0}-byte limit for {toolName}.");
+
+            var configuredChecksumValue = GetConfiguredChecksumValue(downloadInfo);
+            var pinnedChecksum = NormalizeSha256(configuredChecksumValue);
+            if (!string.IsNullOrWhiteSpace(configuredChecksumValue) && pinnedChecksum is null)
+                throw new InvalidDataException($"Invalid SHA-256 checksum configured for {toolName}.");
+
+            fileChecksum = await ComputeFileChecksumAsync(filePath, cancellationToken).ConfigureAwait(false);
+            if (pinnedChecksum is not null
+                && !string.Equals(fileChecksum, pinnedChecksum, StringComparison.OrdinalIgnoreCase))
+            {
+                var expectedName = BuildOfflineSource(downloadInfo)?.FileName;
+                return Failed(
+                    $"{Path.GetFileName(filePath)} is not the {toolName} file this version expects" +
+                    (expectedName is null ? "" : $" ({expectedName})") +
+                    $". Expected SHA-256 {pinnedChecksum}, got {fileChecksum}.",
+                    fileChecksum);
+            }
+
+            Directory.CreateDirectory(workPath);
+
+            // A browser saves a second copy as "name (1).zip". Unpacking goes
+            // by the file name, so work from a copy under the real name.
+            var sourcePath = filePath;
+            var normalizedName = NormalizeImportedFileName(Path.GetFileName(filePath));
+            if (!normalizedName.Equals(Path.GetFileName(filePath), StringComparison.Ordinal))
+            {
+                sourcePath = Path.Combine(workPath, normalizedName);
+                File.Copy(filePath, sourcePath, overwrite: true);
+            }
+
+            var installPath = Path.Combine(_options.ToolsBasePath, "bin");
+            var stagePath = Path.Combine(workPath, "stage");
+            await ExtractAndInstallAsync(sourcePath, stagePath, downloadInfo, cancellationToken, scratchRoot: workPath)
+                .ConfigureAwait(false);
+
+            // The version can only be held to a pin the app ships. A tool that
+            // follows its latest release has no version to compare offline.
+            if (!string.IsNullOrWhiteSpace(downloadInfo.LatestVersion))
+            {
+                await VerifyStagedReleaseAsync(
+                    stagePath,
+                    downloadInfo,
+                    new ResolvedDownload("", fileChecksum, downloadInfo.LatestVersion),
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            await PromoteStagedInstallAsync(stagePath, installPath, downloadInfo, toolName, cancellationToken)
+                .ConfigureAwait(false);
+
+            var exePath = GetExecutablePath(toolName);
+            if (!File.Exists(exePath))
+                return Failed("Import failed - executable not found after extraction", fileChecksum);
+
+            if (!OperatingSystem.IsWindows())
+                await MakeExecutableAsync(exePath, cancellationToken).ConfigureAwait(false);
+
+            var version = await GetInstalledVersionAsync(toolName, cancellationToken).ConfigureAwait(false);
+            _logger?.LogInformation("Imported {Tool} version {Version} from {File}", toolName, version, filePath);
+
+            return new ToolImportResult(
+                Success: true,
+                ToolName: toolName,
+                Version: version,
+                Sha256: fileChecksum,
+                ChecksumVerified: pinnedChecksum is not null,
+                ErrorMessage: null);
+        }
+        catch (OperationCanceledException)
+        {
+            return Failed("Import cancelled", fileChecksum);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogError(ex, "Failed to import {Tool} from {File}", toolName, filePath);
+            return Failed(ex.Message, fileChecksum);
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(workPath))
+                    Directory.Delete(workPath, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger?.LogWarning(ex, "Could not remove the import work folder {Path}", workPath);
+            }
+        }
+    }
+
+    private static ToolOfflineSource? BuildOfflineSource(ToolDownloadInfo info)
+    {
+        var sha256 = NormalizeSha256(GetConfiguredChecksumValue(info));
+        var releasePage = string.IsNullOrEmpty(info.GitHubRepo)
+            ? null
+            : $"https://github.com/{info.GitHubRepo}/releases/latest";
+
+        // Same order the downloader resolves in: a pinned file for this
+        // platform, then the GitHub release, then a single fixed link.
+        var pinnedUrl = GetPlatformValue(info.PlatformUrls);
+        if (!string.IsNullOrEmpty(pinnedUrl))
+        {
+            return new ToolOfflineSource(
+                info.ToolName,
+                pinnedUrl,
+                info.DownloadPageUrl ?? releasePage ?? pinnedUrl,
+                GetFilenameFromUrl(pinnedUrl),
+                sha256,
+                info.LatestVersion,
+                CanImport: true);
+        }
+
+        if (releasePage is not null)
+        {
+            // GitHub serves the newest release's file at a fixed address when
+            // its name is known. Without a name only the page can be given.
+            var assetName = GetPlatformValue(info.AssetNames);
+            return string.IsNullOrEmpty(assetName)
+                ? new ToolOfflineSource(info.ToolName, null, info.DownloadPageUrl ?? releasePage, null, sha256, info.LatestVersion, CanImport: true)
+                : new ToolOfflineSource(
+                    info.ToolName,
+                    $"{releasePage}/download/{assetName}",
+                    info.DownloadPageUrl ?? releasePage,
+                    assetName,
+                    sha256,
+                    info.LatestVersion,
+                    CanImport: true);
+        }
+
+        if (!string.IsNullOrEmpty(info.BaseDownloadUrl))
+        {
+            return new ToolOfflineSource(
+                info.ToolName,
+                info.BaseDownloadUrl,
+                info.DownloadPageUrl ?? info.BaseDownloadUrl,
+                GetFilenameFromUrl(info.BaseDownloadUrl),
+                sha256,
+                info.LatestVersion,
+                CanImport: true);
+        }
+
+        return string.IsNullOrEmpty(info.DownloadPageUrl)
+            ? null
+            : new ToolOfflineSource(info.ToolName, null, info.DownloadPageUrl, null, sha256, info.LatestVersion, CanImport: true);
+    }
+
+    private static string GetExecutableFileName(ToolDownloadInfo info) =>
+        info.ExecutableName + (OperatingSystem.IsWindows() ? ".exe" : "");
+
+    // "yt-dlp (1).exe" -> "yt-dlp.exe": the copy number a browser adds when the
+    // name is already taken in the downloads folder.
+    internal static string NormalizeImportedFileName(string fileName)
+    {
+        var close = fileName.LastIndexOf(')');
+        var open = close < 0 ? -1 : fileName.LastIndexOf(" (", close, StringComparison.Ordinal);
+        if (open <= 0 || close - open < 3)
+            return fileName;
+
+        var digits = fileName.AsSpan(open + 2, close - open - 2);
+        foreach (var character in digits)
+        {
+            if (!char.IsAsciiDigit(character))
+                return fileName;
+        }
+
+        var rest = fileName[(close + 1)..];
+        return rest.Length == 0 || rest[0] == '.' ? fileName[..open] + rest : fileName;
+    }
+
     private async Task DownloadFileAsync(
         string url,
         string destinationPath,
@@ -368,9 +655,11 @@ public class ToolDownloader : IToolDownloader
         string archivePath,
         string installPath,
         ToolDownloadInfo downloadInfo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? scratchRoot = null)
     {
         Directory.CreateDirectory(installPath);
+        scratchRoot ??= Path.GetTempPath();
 
         var extension = Path.GetExtension(archivePath).ToLowerInvariant();
 
@@ -381,13 +670,13 @@ public class ToolDownloader : IToolDownloader
                 break;
             case ".gz" when archivePath.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase):
             case ".tgz":
-                await ExtractTarGzAsync(archivePath, installPath, downloadInfo, cancellationToken);
+                await ExtractTarGzAsync(archivePath, installPath, downloadInfo, scratchRoot, cancellationToken);
                 break;
             case ".xz" when archivePath.EndsWith(".tar.xz", StringComparison.OrdinalIgnoreCase):
-                await ExtractTarXzAsync(archivePath, installPath, downloadInfo, cancellationToken);
+                await ExtractTarXzAsync(archivePath, installPath, downloadInfo, scratchRoot, cancellationToken);
                 break;
             case ".7z":
-                await Extract7zAsync(archivePath, installPath, downloadInfo, cancellationToken);
+                await Extract7zAsync(archivePath, installPath, downloadInfo, scratchRoot, cancellationToken);
                 break;
             case ".exe":
                 if (!CopyDirectExecutableIfExpected(archivePath, installPath, downloadInfo))
@@ -442,18 +731,20 @@ public class ToolDownloader : IToolDownloader
         string tarGzPath,
         string installPath,
         ToolDownloadInfo downloadInfo,
+        string scratchRoot,
         CancellationToken cancellationToken)
     {
-        await ExtractTarAsync(tarGzPath, installPath, downloadInfo, "-xzf", "tar.gz", cancellationToken);
+        await ExtractTarAsync(tarGzPath, installPath, downloadInfo, "-xzf", "tar.gz", scratchRoot, cancellationToken);
     }
 
     private async Task ExtractTarXzAsync(
         string tarXzPath,
         string installPath,
         ToolDownloadInfo downloadInfo,
+        string scratchRoot,
         CancellationToken cancellationToken)
     {
-        await ExtractTarAsync(tarXzPath, installPath, downloadInfo, "-xJf", "tar.xz", cancellationToken);
+        await ExtractTarAsync(tarXzPath, installPath, downloadInfo, "-xJf", "tar.xz", scratchRoot, cancellationToken);
     }
 
     private async Task ExtractTarAsync(
@@ -462,12 +753,13 @@ public class ToolDownloader : IToolDownloader
         ToolDownloadInfo downloadInfo,
         string tarExtractFlag,
         string archiveLabel,
+        string scratchRoot,
         CancellationToken cancellationToken)
     {
         // Use tar command on Unix systems
         if (!OperatingSystem.IsWindows())
         {
-            var tempExtract = Path.Combine(Path.GetTempPath(), $"ucx-extract-{Guid.NewGuid()}");
+            var tempExtract = Path.Combine(scratchRoot, $"ucx-extract-{Guid.NewGuid()}");
             Directory.CreateDirectory(tempExtract);
 
             try
@@ -516,6 +808,7 @@ public class ToolDownloader : IToolDownloader
         string archivePath,
         string installPath,
         ToolDownloadInfo downloadInfo,
+        string scratchRoot,
         CancellationToken cancellationToken)
     {
         // 7-Zip when it is installed, otherwise the tar that ships with Windows.
@@ -526,7 +819,7 @@ public class ToolDownloader : IToolDownloader
             throw new FileNotFoundException("7-Zip not found. Please install 7-Zip to extract this archive.");
         }
 
-        var tempExtract = Path.Combine(Path.GetTempPath(), $"ucx-extract-{Guid.NewGuid()}");
+        var tempExtract = Path.Combine(scratchRoot, $"ucx-extract-{Guid.NewGuid()}");
         Directory.CreateDirectory(tempExtract);
 
         try
@@ -1326,6 +1619,7 @@ public class ToolDownloader : IToolDownloader
                     ["windows-x64"] = "63699f9885b5ed053977fd94452a7bdbb77ee62b77bf28a3f17b2f14b9b9c65d",
                 },
                 RequireChecksum = true,
+                DownloadPageUrl = "https://potrace.sourceforge.net/",
                 AdditionalFiles = ["mkbitmap"],
                 MaxDownloadBytes = 256L * 1024 * 1024
             },
@@ -1365,6 +1659,7 @@ public class ToolDownloader : IToolDownloader
                 // pointed at is gone, so there is nothing to fetch: the tool
                 // is found when it is already on the PC.
                 GitHubRepo = null,
+                DownloadPageUrl = "https://github.com/strukturag/libheif",
                 VersionArg = "--version",
                 Description = "HEIC/HEIF image converter",
                 AdditionalFiles = ["heif-enc", "heif-info"],
@@ -1512,7 +1807,67 @@ public interface IToolDownloader
     ToolDownloadInfo? GetToolDownloadInfo(string toolName);
 
     IReadOnlyList<string> GetDownloadableTools();
+
+    /// <summary>
+    /// Where a tool can be fetched by hand, worked out without the network.
+    /// </summary>
+    ToolOfflineSource? GetOfflineSource(string toolName);
+
+    IReadOnlyList<ToolOfflineSource> GetOfflineSources();
+
+    /// <summary>
+    /// The tool a downloaded file belongs to, or null when it is not recognized.
+    /// </summary>
+    string? IdentifyToolFile(string filePath);
+
+    /// <summary>
+    /// Install a tool from a file downloaded on another device.
+    /// </summary>
+    Task<ToolImportResult> ImportToolAsync(
+        string toolName,
+        string filePath,
+        CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Where to get a tool by hand, for a PC that cannot download it itself.
+/// </summary>
+/// <param name="ToolName">Tool id, as used everywhere else.</param>
+/// <param name="DownloadUrl">Direct link to the file, or null when only a page is known.</param>
+/// <param name="PageUrl">Page to open in a browser: the release or the vendor's download page.</param>
+/// <param name="FileName">Name the downloaded file should have, when known.</param>
+/// <param name="Sha256">Checksum the app holds the file to, when it pins one.</param>
+/// <param name="Version">Version the app pins, when it pins one.</param>
+/// <param name="CanImport">True when the app can install the downloaded file itself.</param>
+public sealed record ToolOfflineSource(
+    string ToolName,
+    string? DownloadUrl,
+    string PageUrl,
+    string? FileName,
+    string? Sha256,
+    string? Version,
+    bool CanImport)
+{
+    /// <summary>The link to show and encode: the file when known, else the page.</summary>
+    public string Link => DownloadUrl ?? PageUrl;
+}
+
+/// <summary>
+/// Result of installing a tool from a local file.
+/// </summary>
+/// <param name="Success">True when the tool is installed and ready.</param>
+/// <param name="ToolName">Tool id, or null when the file was not recognized.</param>
+/// <param name="Version">Version the installed tool reports, when it reports one.</param>
+/// <param name="Sha256">SHA-256 of the file that was offered, when it could be read.</param>
+/// <param name="ChecksumVerified">True when the file matched a checksum the app pins.</param>
+/// <param name="ErrorMessage">Why the import did not happen, in words a person can act on.</param>
+public sealed record ToolImportResult(
+    bool Success,
+    string? ToolName,
+    string? Version,
+    string? Sha256,
+    bool ChecksumVerified,
+    string? ErrorMessage);
 
 /// <summary>
 /// Information about a tool download source
@@ -1534,6 +1889,12 @@ public class ToolDownloadInfo
     public string[]? AdditionalFiles { get; set; }
     public Dictionary<string, string>? AssetNames { get; set; }
     public bool RequireReleaseVersionMatch { get; set; }
+
+    /// <summary>
+    /// Page a person can open to get the tool by hand, when the release page
+    /// of <see cref="GitHubRepo"/> is not the right place to send them.
+    /// </summary>
+    public string? DownloadPageUrl { get; set; }
 
     /// <summary>
     /// Maximum allowed download size in bytes for this tool. A response whose
