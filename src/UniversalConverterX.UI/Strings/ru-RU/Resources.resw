@@ -1653,6 +1653,9 @@
   <data name="Code_2910CAFAEB3A9502A1BD" xml:space="preserve">
     <value>Загружено: {0}</value>
   </data>
+  <data name="Code_2913BA096E15A3B5C1E5" xml:space="preserve">
+    <value>Ваши настройки, история и пресеты скопированы из {0}. Там ничего не изменено.</value>
+  </data>
   <data name="Code_2937013F2181810606B2" xml:space="preserve">
     <value>обновление</value>
   </data>
@@ -5697,6 +5700,9 @@ SHA-256: {0}</value>
   <data name="HomePage_OpenLogFolderButton.Content" xml:space="preserve">
     <value>Открыть журналы</value>
   </data>
+  <data name="HomePage_PortableCopyBanner.Title" xml:space="preserve">
+    <value>Переносной режим включён</value>
+  </data>
   <data name="HomePage_QuickWorkflowsSubtitle.Text" xml:space="preserve">
     <value>Начните с самых популярных задач.</value>
   </data>
@@ -7385,7 +7391,7 @@ libx264
     <value>Если выходной файл существует</value>
   </data>
   <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
-    <value>Хранит настройки, историю, журналы, скачанные инструменты, модели и временные файлы в папке данных рядом с приложением, поэтому всё приложение можно держать на USB-накопителе. В переносном режиме уведомления Windows и списки переходов отключены, так как Windows хранит их в профиле пользователя. Вступает в силу после перезапуска приложения. Ничего не копируется.</value>
+    <value>Хранит настройки, историю, журналы, скачанные инструменты, модели и временные файлы в папке данных рядом с приложением, поэтому всё приложение можно держать на USB-накопителе. В переносном режиме уведомления Windows и списки переходов отключены, так как Windows хранит их в профиле пользователя. Вступает в силу после перезапуска приложения. При первом запуске в переносном режиме настройки, история и пресеты копируются из профиля пользователя.</value>
   </data>
   <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
     <value>Переносной режим</value>

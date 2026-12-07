@@ -31,6 +31,10 @@ public static class Program
             return;
         }
 
+        // Only the instance that stays running copies a new portable copy's
+        // data over, before settings or history are opened.
+        PortableDataSeeder.SeedCurrent();
+
         _mainInstance = instance;
         InitialActivationArguments = activationArguments;
         InitialCommandLine = args;

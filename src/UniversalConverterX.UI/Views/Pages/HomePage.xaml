@@ -121,24 +121,34 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <InfoBar x:Uid="HomePage_UpdateBanner"
-                 x:Name="UpdateBanner"
-                 Grid.Row="0"
-                 Margin="32,12,32,0"
-                 IsOpen="False"
-                 Severity="Informational"
-                 IsClosable="True"
-                 Title="Updates available"
-                 Message=""
-                 AutomationProperties.AutomationId="HomePage_UpdateBanner">
-            <InfoBar.ActionButton>
-                <Button x:Uid="HomePage_UpdateBannerActionButton"
-                        x:Name="UpdateBannerActionButton"
-                        Content="Open release notes"
-                        Click="UpdateBannerAction_Click"
-                        AutomationProperties.AutomationId="HomePage_UpdateBannerActionButton"/>
-            </InfoBar.ActionButton>
-        </InfoBar>
+        <StackPanel Grid.Row="0">
+            <InfoBar x:Uid="HomePage_PortableCopyBanner"
+                     x:Name="PortableCopyBanner"
+                     Margin="32,12,32,0"
+                     IsOpen="False"
+                     Severity="Success"
+                     IsClosable="True"
+                     Title="Portable mode is on"
+                     Message=""
+                     AutomationProperties.AutomationId="HomePage_PortableCopyBanner"/>
+            <InfoBar x:Uid="HomePage_UpdateBanner"
+                     x:Name="UpdateBanner"
+                     Margin="32,12,32,0"
+                     IsOpen="False"
+                     Severity="Informational"
+                     IsClosable="True"
+                     Title="Updates available"
+                     Message=""
+                     AutomationProperties.AutomationId="HomePage_UpdateBanner">
+                <InfoBar.ActionButton>
+                    <Button x:Uid="HomePage_UpdateBannerActionButton"
+                            x:Name="UpdateBannerActionButton"
+                            Content="Open release notes"
+                            Click="UpdateBannerAction_Click"
+                            AutomationProperties.AutomationId="HomePage_UpdateBannerActionButton"/>
+                </InfoBar.ActionButton>
+            </InfoBar>
+        </StackPanel>
 
         <ScrollViewer Grid.Row="1"
                       VerticalScrollBarVisibility="Auto"

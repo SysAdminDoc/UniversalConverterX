@@ -1653,6 +1653,9 @@
   <data name="Code_2910CAFAEB3A9502A1BD" xml:space="preserve">
     <value>Loaded: {0}</value>
   </data>
+  <data name="Code_2913BA096E15A3B5C1E5" xml:space="preserve">
+    <value>Your settings, history and presets were copied from {0}. Nothing was changed there.</value>
+  </data>
   <data name="Code_2937013F2181810606B2" xml:space="preserve">
     <value>update</value>
   </data>
@@ -5697,6 +5700,9 @@ SHA-256: {0}</value>
   <data name="HomePage_OpenLogFolderButton.Content" xml:space="preserve">
     <value>Open logs</value>
   </data>
+  <data name="HomePage_PortableCopyBanner.Title" xml:space="preserve">
+    <value>Portable mode is on</value>
+  </data>
   <data name="HomePage_QuickWorkflowsSubtitle.Text" xml:space="preserve">
     <value>Get started with the most common tasks.</value>
   </data>
@@ -7385,7 +7391,7 @@ libx264
     <value>When output file exists</value>
   </data>
   <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
-    <value>Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. Nothing is copied over.</value>
+    <value>Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. The first portable start copies your settings, history and presets over from your profile.</value>
   </data>
   <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
     <value>Portable mode</value>

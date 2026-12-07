@@ -42,9 +42,17 @@ public static class UcxDataPaths
         if (home is not null)
             return new UcxDataLocation(Path.Combine(home, PortableDataFolderName), true, home);
 
-        var profile = string.IsNullOrWhiteSpace(localAppData) ? Path.GetTempPath() : localAppData;
-        return new UcxDataLocation(Path.Combine(profile, AppFolderName), false, null);
+        return new UcxDataLocation(ProfileRoot(localAppData), false, null);
     }
+
+    /// <summary>The data folder an installed copy uses.</summary>
+    public static string ProfileRoot(string? localAppData) => Path.Combine(
+        string.IsNullOrWhiteSpace(localAppData) ? Path.GetTempPath() : localAppData,
+        AppFolderName);
+
+    /// <summary>The data folder an installed copy uses on this PC.</summary>
+    public static string CurrentProfileRoot() =>
+        ProfileRoot(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
 
     /// <summary>The folder holding the portable marker, or null for an installed copy.</summary>
     public static string? FindPortableHome(string baseDirectory)
@@ -152,7 +160,7 @@ public static class UcxDataPaths
         {
             File.WriteAllText(
                 marker,
-                "This file keeps UniversalConverterX's settings, history, logs, tools and models in the data folder next to it. Delete it to go back to the Windows profile folder.\r\n");
+                "This file keeps UniversalConverterX's settings, history, logs, tools and models in the data folder next to it. The first start with it copies settings, history and presets over from the Windows profile folder. Delete it to go back to the profile folder.\r\n");
         }
         else if (File.Exists(marker))
         {

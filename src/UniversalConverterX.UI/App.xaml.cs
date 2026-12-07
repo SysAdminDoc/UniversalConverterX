@@ -112,6 +112,11 @@ public partial class App : Application
         // Eager-resolve the structured logger so the ring buffer is live for
         // the rest of launch — including the unhandled-exception bundler.
         var logger = Services.GetRequiredService<IStructuredLogger>();
+        if (PortableDataSeeder.LastResult is { } copied)
+        {
+            logger.Log(LogLevel.Info, "portable",
+                $"copied {string.Join(", ", copied.Entries)} from {copied.Source} to {copied.Destination}");
+        }
 
         var smokeOptions = UiSmokeHarness.TryParse(Program.InitialCommandLine);
 

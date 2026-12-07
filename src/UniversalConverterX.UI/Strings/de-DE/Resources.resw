@@ -1653,6 +1653,9 @@
   <data name="Code_2910CAFAEB3A9502A1BD" xml:space="preserve">
     <value>Loaded: {0}</value>
   </data>
+  <data name="Code_2913BA096E15A3B5C1E5" xml:space="preserve">
+    <value>Deine Einstellungen, dein Verlauf und deine Voreinstellungen wurden aus {0} kopiert. Dort wurde nichts geändert.</value>
+  </data>
   <data name="Code_2937013F2181810606B2" xml:space="preserve">
     <value>update</value>
   </data>
@@ -5697,6 +5700,9 @@ SHA-256: {0}</value>
   <data name="HomePage_OpenLogFolderButton.Content" xml:space="preserve">
     <value>Protokollordner öffnen</value>
   </data>
+  <data name="HomePage_PortableCopyBanner.Title" xml:space="preserve">
+    <value>Portabler Modus ist an</value>
+  </data>
   <data name="HomePage_QuickWorkflowsSubtitle.Text" xml:space="preserve">
     <value>Starten Sie mit den häufigsten Aufgaben.</value>
   </data>
@@ -7375,7 +7381,7 @@ SHA-256: {0}</value>
     <value>Wenn Ausgabedatei existiert</value>
   </data>
   <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
-    <value>Speichert Einstellungen, Verlauf, Protokolle, heruntergeladene Tools, Modelle und temporäre Dateien in einem Datenordner neben der App, sodass die ganze App auf einem USB-Stick laufen kann. Windows-Benachrichtigungen und Sprunglisten-Einträge sind im portablen Modus aus, da Windows sie in deinem Profil speichert. Gilt nach einem Neustart der App. Es wird nichts übernommen.</value>
+    <value>Speichert Einstellungen, Verlauf, Protokolle, heruntergeladene Tools, Modelle und temporäre Dateien in einem Datenordner neben der App, sodass die ganze App auf einem USB-Stick laufen kann. Windows-Benachrichtigungen und Sprunglisten-Einträge sind im portablen Modus aus, da Windows sie in deinem Profil speichert. Gilt nach einem Neustart der App. Beim ersten portablen Start werden deine Einstellungen, dein Verlauf und deine Voreinstellungen aus deinem Profil übernommen.</value>
   </data>
   <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
     <value>Portabler Modus</value>

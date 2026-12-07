@@ -27,6 +27,9 @@ public sealed partial class HomePage : Page
     public ObservableCollection<HomeActionTile> Actions { get; } = [];
     public ObservableCollection<HomeRecentActivityItem> RecentActivity { get; } = [];
 
+    // The copy notice shows on the first visit to Home after the copy, not on every return.
+    private static bool s_portableCopyNoticeShown;
+
     public HomePage()
     {
         InitializeComponent();
@@ -47,6 +50,7 @@ public sealed partial class HomePage : Page
     {
         AttachHistory();
         RefreshRecentActivity();
+        ShowPortableCopyNotice();
 
         // Item 7 Phase 2: read the cached update probe — never hits the network from here.
         // UpdateCheckService writes the cache opportunistically on app start when the
@@ -95,6 +99,21 @@ public sealed partial class HomePage : Page
         {
             // Banner is purely informational; never block the page on a service hiccup.
         }
+    }
+
+    /// <summary>
+    /// Says once that this start copied the profile folder's settings and
+    /// history into the new portable data folder, and where from.
+    /// </summary>
+    private void ShowPortableCopyNotice()
+    {
+        if (s_portableCopyNoticeShown || PortableDataSeeder.LastResult is not { } copied)
+            return;
+
+        s_portableCopyNoticeShown = true;
+        PortableCopyBanner.Message = AppLocalizer.Format(
+            $"Your settings, history and presets were copied from {copied.Source}. Nothing was changed there.");
+        PortableCopyBanner.IsOpen = true;
     }
 
     private void HomePage_Unloaded(object sender, RoutedEventArgs e)

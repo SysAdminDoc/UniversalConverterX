@@ -28,6 +28,12 @@ public class Program
     public static int Main(string[] args)
     {
         UcxDataPaths.ApplyToProcess();
+        if (PortableDataSeeder.SeedCurrent() is { } seeded)
+        {
+            System.Console.Error.WriteLine(
+                $"Portable mode: copied {string.Join(", ", seeded.Entries)} from {seeded.Source} to {seeded.Destination}.");
+        }
+
         var options = CliConfiguration.Load();
         var app = new CommandApp();
 

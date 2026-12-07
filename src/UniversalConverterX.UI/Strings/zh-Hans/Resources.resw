@@ -1653,6 +1653,9 @@
   <data name="Code_2910CAFAEB3A9502A1BD" xml:space="preserve">
     <value>Loaded: {0}</value>
   </data>
+  <data name="Code_2913BA096E15A3B5C1E5" xml:space="preserve">
+    <value>已从 {0} 复制你的设置、历史记录和预设。原位置未做任何更改。</value>
+  </data>
   <data name="Code_2937013F2181810606B2" xml:space="preserve">
     <value>update</value>
   </data>
@@ -5697,6 +5700,9 @@ SHA-256: {0}</value>
   <data name="HomePage_OpenLogFolderButton.Content" xml:space="preserve">
     <value>打开日志文件夹</value>
   </data>
+  <data name="HomePage_PortableCopyBanner.Title" xml:space="preserve">
+    <value>便携模式已开启</value>
+  </data>
   <data name="HomePage_QuickWorkflowsSubtitle.Text" xml:space="preserve">
     <value>从最常用的任务开始。</value>
   </data>
@@ -7379,7 +7385,7 @@ libx264
     <value>当输出文件存在时</value>
   </data>
   <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
-    <value>将设置、历史记录、日志、下载的工具、模型和临时文件保存在应用旁边的数据文件夹中，整个应用可以放在 U 盘上运行。便携模式下 Windows 通知和跳转列表会关闭，因为 Windows 会把它们存放在用户配置文件中。重新启动应用后生效。不会复制任何现有数据。</value>
+    <value>将设置、历史记录、日志、下载的工具、模型和临时文件保存在应用旁边的数据文件夹中，整个应用可以放在 U 盘上运行。便携模式下 Windows 通知和跳转列表会关闭，因为 Windows 会把它们存放在用户配置文件中。重新启动应用后生效。首次以便携模式启动时，会从用户配置文件复制你的设置、历史记录和预设。</value>
   </data>
   <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
     <value>便携模式</value>

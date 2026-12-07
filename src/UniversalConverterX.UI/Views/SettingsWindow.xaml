@@ -572,7 +572,7 @@
                                       Toggled="PortableModeToggle_Toggled"
                                       AutomationProperties.AutomationId="PortableModeToggle"/>
                         <TextBlock x:Uid="SettingsWindow_PortableModeHintText" x:Name="PortableModeHintText"
-                                   Text="Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. Nothing is copied over."
+                                   Text="Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. The first portable start copies your settings, history and presets over from your profile."
                                    TextWrapping="Wrap"
                                    Style="{StaticResource MutedTextStyle}"/>
                         <TextBlock x:Name="PortableModeStatusText"

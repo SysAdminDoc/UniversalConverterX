@@ -10,7 +10,8 @@ All notable changes to UniversalConverterX will be documented in this file.
 - Converter tools can be set up on a PC with no internet. The code button next to each tool in **Settings > Converter Tools** shows the exact download link, size and SHA-256 with a QR code for your phone, and **Import downloaded files** installs what you carried over after checking it against the pinned checksum. (#1)
 - `ucx tools links` prints the same links (`--qr` draws QR codes in the terminal, `--json` is for scripts), and `ucx tools import <file or folder>` installs the downloaded files. (#1)
 - AI model packs work offline too. **Settings > AI Model Packs** and the pages that need a model show every file a pack needs, and import checks each one before anything is replaced. (#1)
-- Portable mode under **Settings > Advanced**. Settings, history, logs, presets, downloaded tools, models and temp files then live in a `data` folder next to the app, along with the caches and profiles of the tools it runs. AI engines are only looked for inside the app folder, and Windows notifications and the jump list stay off. (#1)
+- Portable mode under **Settings > Advanced**. Settings, history, logs, presets and temp files then live in a `data` folder next to the app, along with the caches and profiles of the tools it runs, and downloaded tools and models stay in the app's own `tools` folder. AI engines are only looked for inside the app folder, and Windows notifications and the jump list stay off. (#1)
+- The first portable start copies your settings, history, presets, watch folders and queues over from your Windows profile, so switching doesn't start you from scratch. The Home page says where they came from, and nothing in the profile is changed. (#1)
 
 ### Fixed
 

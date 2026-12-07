@@ -125,11 +125,13 @@ You don't need internet on the PC that runs UCX. On a connected machine, open th
 
 ### Portable mode
 
-Turn on **Settings > Advanced > Portable mode** and restart. UCX then keeps everything in a `data` folder next to `UniversalConverterX.exe`: settings, queues, history, logs, presets, downloaded tools, model packs and its temp files. The tools it runs keep their caches and profiles there too (Calibre, Inkscape, Deno, the AI engines' model caches). The `ucx` command in the `cli` folder uses the same folder. AI engines are only looked for inside the app folder, and Windows notifications and the taskbar jump list are turned off, since both write to the registry.
+Turn on **Settings > Advanced > Portable mode** and restart. UCX then keeps its settings, queues, history, logs, presets and temp files in a `data` folder next to `UniversalConverterX.exe`. Downloaded tools and model packs go in the `tools` folder beside it, same as without portable mode. The tools it runs keep their caches and profiles in `data` too (Calibre, Inkscape, Deno, the AI engines' model caches). The `ucx` command in the `cli` folder uses the same folder. AI engines are only looked for inside the app folder, and Windows notifications and the taskbar jump list are turned off, since both write to the registry.
 
-Converter tools already installed on the PC, like FFmpeg on the PATH or LibreOffice in Program Files, still get used when UCX finds them. Moving the folder to another drive letter is fine; the tools and temp folders follow it.
+Converter tools already installed on the PC, like FFmpeg on the PATH or LibreOffice in Program Files, still get used when UCX finds them. Moving the folder to another drive letter is fine. The tools and temp folders follow it.
 
-Portable mode is just a file named `UniversalConverterX.portable` next to the exe. Delete it (or turn the switch off) to go back to your Windows profile. Your old settings aren't copied either way.
+Portable mode is just a file named `UniversalConverterX.portable` next to the exe. The first start with it copies your settings, history, presets, watch folders and queues over from your Windows profile and says so on the Home page. Nothing in the profile changes, and logs and caches stay behind. Delete the file (or turn the switch off) to go back to your Windows profile. Going back doesn't copy anything.
+
+The ZIP doesn't turn portable mode on by itself, so unzipping a new version into a fresh folder keeps your settings. If you run portable, move the `data` folder and the `UniversalConverterX.portable` file into the new version's folder when you update, plus `tools\_models` if you downloaded model packs.
 
 ## Supported platform and release matrix
 
