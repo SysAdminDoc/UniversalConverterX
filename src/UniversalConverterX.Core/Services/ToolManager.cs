@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using UniversalConverterX.Core.Configuration;
 using UniversalConverterX.Core.Interfaces;
+using UniversalConverterX.Core.Utilities;
 
 namespace UniversalConverterX.Core.Services;
 
@@ -109,7 +110,7 @@ public class ToolManager : IToolManager
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = path,
+                    FileName = ConsoleLauncher.ForVersionProbe(path),
                     Arguments = def.VersionArg,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,

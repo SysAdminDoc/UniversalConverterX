@@ -45,6 +45,8 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         public bool Json { get; set; }
     }
 
+    private static readonly TimeSpan VersionProbeTimeout = TimeSpan.FromSeconds(10);
+
     private static readonly Dictionary<string, ToolDefinition> KnownTools = new()
     {
         ["ffmpeg"] = new("ffmpeg", "FFmpeg", "https://ffmpeg.org/", "Video and audio processing"),
@@ -595,7 +597,7 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = path,
+                    FileName = ConsoleLauncher.ForVersionProbe(path),
                     Arguments = versionArg,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
@@ -604,9 +606,24 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
                 }
             };
 
+            // A tool that never answers must not stall the whole check.
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(VersionProbeTimeout);
             process.Start();
-            var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
+            string output;
+            try
+            {
+                var outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+                var errorTask = process.StandardError.ReadToEndAsync(timeout.Token);
+                await process.WaitForExitAsync(timeout.Token);
+                output = await outputTask;
+                await errorTask;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                return null;
+            }
 
             // Extract version from first line
             var firstLine = output
