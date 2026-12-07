@@ -1,5 +1,6 @@
 using System.Net;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using FluentAssertions;
@@ -15,6 +16,22 @@ public class ToolDownloaderTests : IDisposable
         Path.GetTempPath(),
         "ucx-tool-downloader-tests",
         Guid.NewGuid().ToString("N"));
+
+    // Stands in for the folder a downloaded file was copied to, well away from
+    // the tools directory.
+    private readonly string _incomingPath = Path.Combine(
+        Path.GetTempPath(),
+        "ucx-tool-downloader-incoming",
+        Guid.NewGuid().ToString("N"));
+
+    // A 7z holding portable/magick.exe ("UCX-MAGICK") and portable/README.txt.
+    private const string Tiny7zBase64 =
+        "N3q8ryccAAQI8ig5kAAAAAAAAAAhAAAAAAAAACwCbQQBAA5VQ1gtTUFHSUNLbm90ZXMAAACBMweuD88n8IwHyEN/QbH6/eEttTvWSAj8" +
+        "CW3ObwMba6JBapJHuxb/vAheG5vML44eByrbG9GrDaFGx4OI6tDv2EVgGCETlYnAE69GYJapM8tqi1cQegxPkhJ3KdRl0m5yX2bDgih6" +
+        "tuAVAZJ785BT6HOfjF72EP+UFQEXBhMBCX0ABwsBAAEjAwEBBV0AEAAADIDCCgFgnQfpAAA=";
+
+    private static bool IsWindowsX64 =>
+        OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64;
 
     [Fact]
     public async Task DownloadToolAsync_WithChecksumMismatch_ShouldFailBeforeInstall()
@@ -262,14 +279,97 @@ public class ToolDownloaderTests : IDisposable
         ToolDownloader.IsToolUpdateAvailable(current, latest).Should().Be(expected);
     }
 
+    [Theory]
+    [InlineData("imagemagick")]
+    [InlineData("potrace")]
+    public async Task DownloadToolAsync_ForPinnedTool_ShouldRefuseAFileWithAnotherChecksum(string toolName)
+    {
+        Assert.SkipUnless(IsWindowsX64, "The pinned builds are Windows x64 files.");
+        var downloader = CreateDownloader(CreateZip(("anything.txt", [1])));
+
+        var result = await downloader.DownloadToolAsync(
+            toolName,
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("Checksum mismatch");
+        Directory.EnumerateFiles(Path.Combine(_toolsBasePath, "bin")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_ForToolWithNoSource_ShouldSaySoWithoutCallingOut()
+    {
+        var handler = new CountingHandler();
+        var downloader = CreateDownloader(handler);
+
+        var result = await downloader.DownloadToolAsync(
+            "libheif",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("No download available");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_With7zArchive_ShouldInstallTheExecutable()
+    {
+        Assert.SkipUnless(
+            OperatingSystem.IsWindows() && ToolDownloader.FindWindowsTar() is not null,
+            "Needs the tar.exe that ships with Windows.");
+        var payload = Convert.FromBase64String(Tiny7zBase64);
+        var downloader = CreateDownloader(payload);
+        var info = downloader.GetToolDownloadInfo("imagemagick");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        SetAllPlatformUrls(info, "https://example.test/ImageMagick-portable.7z");
+
+        var result = await downloader.DownloadToolAsync(
+            "imagemagick",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        File.ReadAllBytes(ExpectedToolPath("magick")).Should().Equal(Encoding.ASCII.GetBytes("UCX-MAGICK"));
+    }
+
+    [Fact]
+    public async Task ExtractWithWindowsTarAsync_ShouldOpenA7zArchive()
+    {
+        var tarPath = ToolDownloader.FindWindowsTar();
+        Assert.SkipWhen(tarPath is null, "Needs the tar.exe that ships with Windows.");
+        var archive = WriteIncomingFile("tool.7z", Convert.FromBase64String(Tiny7zBase64));
+        var destination = Path.Combine(_incomingPath, "out");
+        Directory.CreateDirectory(destination);
+
+        await ToolDownloader.ExtractWithWindowsTarAsync(
+            tarPath!,
+            archive,
+            destination,
+            TestContext.Current.CancellationToken);
+
+        File.ReadAllBytes(Path.Combine(destination, "portable", "magick.exe"))
+            .Should().Equal(Encoding.ASCII.GetBytes("UCX-MAGICK"));
+    }
+
     public void Dispose()
     {
-        try
+        foreach (var path in new[] { _toolsBasePath, _incomingPath })
         {
-            if (Directory.Exists(_toolsBasePath))
-                Directory.Delete(_toolsBasePath, recursive: true);
+            try
+            {
+                if (Directory.Exists(path))
+                    Directory.Delete(path, recursive: true);
+            }
+            catch { }
         }
-        catch { }
+    }
+
+    private string WriteIncomingFile(string name, byte[] content)
+    {
+        Directory.CreateDirectory(_incomingPath);
+        var path = Path.Combine(_incomingPath, name);
+        File.WriteAllBytes(path, content);
+        return path;
     }
 
     private ToolDownloader CreateDownloader(byte[] payload)
@@ -349,6 +449,24 @@ public class ToolDownloaderTests : IDisposable
             };
             response.Content.Headers.ContentLength = payload.Length;
             return Task.FromResult(response);
+        }
+    }
+
+    // Records every address asked for. Serves the release JSON to the GitHub
+    // API and the payload to anything else.
+    private sealed class CountingHandler(string releaseJson = "{}", byte[]? payload = null) : HttpMessageHandler
+    {
+        public List<string> Requests { get; } = [];
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!.ToString());
+            HttpContent content = request.RequestUri.Host == "api.github.com"
+                ? new StringContent(releaseJson, Encoding.UTF8, "application/json")
+                : new ByteArrayContent(payload ?? []);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = content });
         }
     }
 

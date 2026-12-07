@@ -518,9 +518,10 @@ public class ToolDownloader : IToolDownloader
         ToolDownloadInfo downloadInfo,
         CancellationToken cancellationToken)
     {
-        // Try to find 7z executable
+        // 7-Zip when it is installed, otherwise the tar that ships with Windows.
         var sevenZipPath = Find7ZipExecutable();
-        if (sevenZipPath == null)
+        var windowsTarPath = sevenZipPath is null ? FindWindowsTar() : null;
+        if (sevenZipPath == null && windowsTarPath == null)
         {
             throw new FileNotFoundException("7-Zip not found. Please install 7-Zip to extract this archive.");
         }
@@ -530,30 +531,10 @@ public class ToolDownloader : IToolDownloader
 
         try
         {
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = sevenZipPath,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                CreateNoWindow = true
-            };
-            startInfo.ArgumentList.Add("x");
-            startInfo.ArgumentList.Add(archivePath);
-            startInfo.ArgumentList.Add($"-o{tempExtract}");
-            startInfo.ArgumentList.Add("-y");
-
-            using var process = Process.Start(startInfo);
-            if (process == null)
-                throw new InvalidOperationException("Failed to start 7-Zip extraction process.");
-
-            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
-            var output = await outputTask;
-            var error = await errorTask;
-            if (process.ExitCode != 0)
-                throw new InvalidOperationException($"7-Zip exited with code {process.ExitCode}: {(error + output).Trim()}");
+            if (sevenZipPath != null)
+                await ExtractWith7ZipAsync(sevenZipPath, archivePath, tempExtract, cancellationToken);
+            else
+                await ExtractWithWindowsTarAsync(windowsTarPath!, archivePath, tempExtract, cancellationToken);
 
             var copied = CopyExtractedToolFiles(tempExtract, installPath, downloadInfo);
             if (copied == 0)
@@ -564,6 +545,85 @@ public class ToolDownloader : IToolDownloader
             if (Directory.Exists(tempExtract))
                 Directory.Delete(tempExtract, recursive: true);
         }
+    }
+
+    private static async Task ExtractWith7ZipAsync(
+        string sevenZipPath,
+        string archivePath,
+        string destination,
+        CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = sevenZipPath,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add("x");
+        startInfo.ArgumentList.Add(archivePath);
+        startInfo.ArgumentList.Add($"-o{destination}");
+        startInfo.ArgumentList.Add("-y");
+
+        using var process = Process.Start(startInfo);
+        if (process == null)
+            throw new InvalidOperationException("Failed to start 7-Zip extraction process.");
+
+        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+        var output = await outputTask;
+        var error = await errorTask;
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"7-Zip exited with code {process.ExitCode}: {(error + output).Trim()}");
+    }
+
+    /// <summary>
+    /// Opens a .7z with the bsdtar that ships in System32. Builds of it
+    /// without LZMA support (older Windows 10) fail here, and the message says
+    /// what to install instead.
+    /// </summary>
+    internal static async Task ExtractWithWindowsTarAsync(
+        string tarPath,
+        string archivePath,
+        string destination,
+        CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = tarPath,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+        startInfo.ArgumentList.Add("-xf");
+        startInfo.ArgumentList.Add(archivePath);
+        startInfo.ArgumentList.Add("-C");
+        startInfo.ArgumentList.Add(destination);
+
+        using var process = Process.Start(startInfo);
+        if (process == null)
+            throw new InvalidOperationException("Failed to start the Windows archive tool.");
+
+        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+        await outputTask;
+        var error = await errorTask;
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException(
+                $"Windows could not open this .7z archive ({error.Trim()}). Install 7-Zip and try again.");
+    }
+
+    internal static string? FindWindowsTar()
+    {
+        if (!OperatingSystem.IsWindows())
+            return null;
+
+        var path = Path.Combine(Environment.SystemDirectory, "tar.exe");
+        return File.Exists(path) ? path : null;
     }
 
     private static bool CopyDirectExecutableIfExpected(
@@ -1140,11 +1200,21 @@ public class ToolDownloader : IToolDownloader
                 ExecutableName = "magick",
                 GitHubRepo = "ImageMagick/ImageMagick",
                 VersionArg = "--version",
+                LatestVersion = "7.1.2-37",
                 Description = "Image processing and conversion",
+                // imagemagick.org only keeps the newest build, so a link there
+                // dies with the next release. GitHub keeps every tagged build.
                 PlatformUrls = new Dictionary<string, string>
                 {
-                    ["windows-x64"] = "https://imagemagick.org/archive/binaries/ImageMagick-7.1.1-29-portable-Q16-x64.zip"
+                    ["windows-x64"] = "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-37/ImageMagick-7.1.2-37-portable-Q16-x64.7z",
+                    ["windows-arm64"] = "https://github.com/ImageMagick/ImageMagick/releases/download/7.1.2-37/ImageMagick-7.1.2-37-portable-Q16-arm64.7z",
                 },
+                ExpectedChecksums = new Dictionary<string, string>
+                {
+                    ["windows-x64"] = "117ec3da8c47a8172b6872f5fffce720714e7b2800b3e2cdfe33423282268730",
+                    ["windows-arm64"] = "126d13606ee2bee53fe00ac1e8b325dff84678c5befdba24121686f886d3c455",
+                },
+                RequireChecksum = true,
                 MaxDownloadBytes = 256L * 1024 * 1024
             },
             ["pandoc"] = new ToolDownloadInfo
@@ -1160,9 +1230,18 @@ public class ToolDownloader : IToolDownloader
                 ToolName = "potrace",
                 ExecutableName = "potrace",
                 GitHubRepo = null,
-                BaseDownloadUrl = "https://potrace.sourceforge.io/download/potrace-1.16.win64.zip",
                 VersionArg = "--version",
+                LatestVersion = "1.16",
                 Description = "Bitmap to vector conversion",
+                PlatformUrls = new Dictionary<string, string>
+                {
+                    ["windows-x64"] = "https://potrace.sourceforge.net/download/1.16/potrace-1.16.win64.zip",
+                },
+                ExpectedChecksums = new Dictionary<string, string>
+                {
+                    ["windows-x64"] = "63699f9885b5ed053977fd94452a7bdbb77ee62b77bf28a3f17b2f14b9b9c65d",
+                },
+                RequireChecksum = true,
                 AdditionalFiles = ["mkbitmap"],
                 MaxDownloadBytes = 256L * 1024 * 1024
             },
@@ -1198,7 +1277,10 @@ public class ToolDownloader : IToolDownloader
             {
                 ToolName = "libheif",
                 ExecutableName = "heif-convert",
-                GitHubRepo = "nicochristiaens/libheif-windows",
+                // libheif publishes source only and the Windows build this
+                // pointed at is gone, so there is nothing to fetch: the tool
+                // is found when it is already on the PC.
+                GitHubRepo = null,
                 VersionArg = "--version",
                 Description = "HEIC/HEIF image converter",
                 AdditionalFiles = ["heif-enc", "heif-info"],
