@@ -24,6 +24,7 @@ All notable changes to UniversalConverterX will be documented in this file.
 - Choosing a display language could stop the app from starting. (#2)
 - Tool descriptions in **Settings > Converter Tools** stayed in English in every language. (#2)
 - A conversion failed with "executable was not found" when the first-choice tool for it wasn't installed, even though another installed tool could do it. PNG to JPG without libvips was one case. UCX now picks the best tool that's actually installed. (#1)
+- `ucx convert` showed a file that got smaller as a positive size change, so a PNG that shrank by 87.6% read "+87.6%". It now reads "-87.6%".
 
 ## [2.36.2] (2026-09-07)
 

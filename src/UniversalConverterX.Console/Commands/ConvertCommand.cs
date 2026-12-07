@@ -430,11 +430,9 @@ public class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         table.AddRow("Input Size", FormatSize(result.Job.InputFileSize));
         table.AddRow("Output Size", FormatSize(result.OutputSize));
 
-        if (result.SizeReductionPercent.HasValue)
+        if (FormatSizeChange(result) is { } sizeChange)
         {
-            var reduction = result.SizeReductionPercent.Value;
-            var color = reduction > 0 ? "green" : "yellow";
-            table.AddRow("Size Change", $"[{color}]{reduction:+0.0;-0.0}%[/]");
+            table.AddRow("Size Change", sizeChange);
         }
 
         table.AddRow("Converter", Esc(result.ConverterUsed ?? "N/A"));
@@ -610,6 +608,20 @@ public class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
     }
 
     private static string GetDefaultToolsPath() => ConverterXOptions.DefaultToolsPath();
+
+    /// <summary>
+    /// Markup for the Size Change row: a smaller output is a negative change (green),
+    /// a larger one positive (yellow). Null when either size is unknown.
+    /// </summary>
+    internal static string? FormatSizeChange(ConversionResult result)
+    {
+        if (result.SizeReductionPercent is not { } reduction)
+            return null;
+
+        var color = reduction > 0 ? "green" : "yellow";
+        var change = -reduction;
+        return $"[{color}]{change:+0.0;-0.0;0.0}%[/]";
+    }
 
     private static string FormatSize(long bytes)
     {
