@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Core.Utilities;
 
@@ -255,7 +256,7 @@ public static class ExtensionManifestCompatibility
                 if (!string.IsNullOrWhiteSpace(executableDirectory))
                 {
                     var directory = new DirectoryInfo(executableDirectory);
-                    for (var depth = 0; directory is not null && depth < 6; depth++, directory = directory.Parent)
+                    for (var depth = 0; directory is not null && depth < 6; depth++, directory = UcxDataPaths.ParentWithin(directory))
                         candidates.Add(Path.Combine(directory.FullName, "ucx.sidecar.json"));
                 }
             }

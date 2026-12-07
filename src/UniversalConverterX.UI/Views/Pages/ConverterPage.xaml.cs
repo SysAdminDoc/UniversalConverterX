@@ -782,7 +782,7 @@ public sealed partial class ConverterPage : Page
             candidates.Add(Path.Combine(directory.FullName, "tools", "_bin", executable));
             candidates.Add(Path.Combine(directory.FullName, "tools", "videocrush", executable));
             candidates.Add(Path.Combine(directory.FullName, "tools", "clipforge", executable));
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory);
         }
 
         if (_appOptions.SearchSystemTools)
@@ -868,10 +868,6 @@ public sealed partial class ConverterPage : Page
 
     private static string GetThumbnailCachePath(FileItem file)
     {
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (string.IsNullOrWhiteSpace(localAppData))
-            localAppData = Path.GetTempPath();
-
         long modifiedTicks;
         try { modifiedTicks = File.GetLastWriteTimeUtc(file.Path).Ticks; }
         catch { modifiedTicks = 0; }
@@ -879,9 +875,7 @@ public sealed partial class ConverterPage : Page
         var fingerprint = $"{Path.GetFullPath(file.Path)}\n{file.Size}\n{modifiedTicks}";
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fingerprint)))
             .ToLowerInvariant()[..20];
-        return Path.Combine(
-            localAppData,
-            "UniversalConverterX",
+        return UcxDataPaths.Combine(
             "cache",
             "queue-thumbnails",
             digest,

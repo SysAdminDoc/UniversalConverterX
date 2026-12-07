@@ -296,6 +296,7 @@ public sealed partial class SpeechToTextPage : Page
         {
             _parakeetModelReady = false;
             DownloadParakeetModelButton.IsEnabled = false;
+            GetParakeetModelOfflineButton.IsEnabled = false;
             ParakeetModelStatus.Text = AppLocalizer.Get("Parakeet sidecar is not installed in this build.");
             UpdateUi();
             return;
@@ -303,6 +304,7 @@ public sealed partial class SpeechToTextPage : Page
         _modelActionRunning = true;
         _parakeetModelReady = false;
         DownloadParakeetModelButton.IsEnabled = false;
+        GetParakeetModelOfflineButton.IsEnabled = false;
         ParakeetModelStatus.Text = AppLocalizer.Get("Checking local model pack...");
         UpdateUi();
         try
@@ -323,8 +325,37 @@ public sealed partial class SpeechToTextPage : Page
         {
             _modelActionRunning = false;
             DownloadParakeetModelButton.IsEnabled = true;
+            GetParakeetModelOfflineButton.IsEnabled = true;
             UpdateUi();
         }
+    }
+
+    private async void GetParakeetModelOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modelActionRunning || _runner.Locate("parakeet-stt") is null) return;
+
+        _modelActionRunning = true;
+        DownloadParakeetModelButton.IsEnabled = false;
+        GetParakeetModelOfflineButton.IsEnabled = false;
+        UpdateUi();
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec("parakeet"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => ParakeetModelStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _modelActionRunning = false;
+        }
+
+        await RefreshParakeetModelStatusAsync();
+        if (status is not null)
+            ParakeetModelStatus.Text = status;
     }
 
     private async void DownloadParakeetModel_Click(object sender, RoutedEventArgs e)
@@ -346,6 +377,7 @@ public sealed partial class SpeechToTextPage : Page
         _modelActionRunning = true;
         _parakeetModelReady = false;
         DownloadParakeetModelButton.IsEnabled = false;
+        GetParakeetModelOfflineButton.IsEnabled = false;
         ParakeetModelStatus.Text = AppLocalizer.Get("Downloading pinned model pack...");
         UpdateUi();
         try
@@ -370,6 +402,7 @@ public sealed partial class SpeechToTextPage : Page
         {
             _modelActionRunning = false;
             DownloadParakeetModelButton.IsEnabled = true;
+            GetParakeetModelOfflineButton.IsEnabled = true;
             UpdateUi();
         }
     }
@@ -381,6 +414,7 @@ public sealed partial class SpeechToTextPage : Page
         {
             _diarizationModelReady = false;
             DownloadDiarizationModelButton.IsEnabled = false;
+            GetDiarizationModelOfflineButton.IsEnabled = false;
             DiarizationModelStatus.Text = AppLocalizer.Get("Whisper sidecar is not installed in this build.");
             UpdateUi();
             return;
@@ -389,6 +423,7 @@ public sealed partial class SpeechToTextPage : Page
         _modelActionRunning = true;
         _diarizationModelReady = false;
         DownloadDiarizationModelButton.IsEnabled = false;
+        GetDiarizationModelOfflineButton.IsEnabled = false;
         DiarizationModelStatus.Text = AppLocalizer.Get("Checking local speaker model pack...");
         UpdateUi();
         try
@@ -409,8 +444,37 @@ public sealed partial class SpeechToTextPage : Page
         {
             _modelActionRunning = false;
             DownloadDiarizationModelButton.IsEnabled = true;
+            GetDiarizationModelOfflineButton.IsEnabled = true;
             UpdateUi();
         }
+    }
+
+    private async void GetDiarizationModelOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modelActionRunning || _runner.Locate("whisper-stt") is null) return;
+
+        _modelActionRunning = true;
+        DownloadDiarizationModelButton.IsEnabled = false;
+        GetDiarizationModelOfflineButton.IsEnabled = false;
+        UpdateUi();
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec("diarization"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => DiarizationModelStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _modelActionRunning = false;
+        }
+
+        await RefreshDiarizationModelStatusAsync();
+        if (status is not null)
+            DiarizationModelStatus.Text = status;
     }
 
     private async void DownloadDiarizationModel_Click(object sender, RoutedEventArgs e)
@@ -432,6 +496,7 @@ public sealed partial class SpeechToTextPage : Page
         _modelActionRunning = true;
         _diarizationModelReady = false;
         DownloadDiarizationModelButton.IsEnabled = false;
+        GetDiarizationModelOfflineButton.IsEnabled = false;
         DiarizationModelStatus.Text = AppLocalizer.Get("Downloading pinned speaker model pack...");
         UpdateUi();
         try
@@ -456,6 +521,7 @@ public sealed partial class SpeechToTextPage : Page
         {
             _modelActionRunning = false;
             DownloadDiarizationModelButton.IsEnabled = true;
+            GetDiarizationModelOfflineButton.IsEnabled = true;
             UpdateUi();
         }
     }

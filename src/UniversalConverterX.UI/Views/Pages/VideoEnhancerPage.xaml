@@ -231,6 +231,9 @@
                                     HorizontalAlignment="Stretch"
                                     Click="DownloadSeedVr2Model_Click"
                                     AutomationProperties.AutomationId="DownloadSeedVr2ModelButton"/>
+                            <HyperlinkButton x:Uid="VideoEnhancerPage_GetSeedVr2ModelOfflineButton" x:Name="GetSeedVr2ModelOfflineButton" Content="No connection? Get it on another device"
+                                             Click="GetSeedVr2ModelOffline_Click"
+                                             AutomationProperties.AutomationId="GetSeedVr2ModelOfflineButton"/>
                             <TextBlock x:Uid="VideoEnhancerPage_SeedVr2ModelStatus" x:Name="SeedVr2ModelStatus"
                                        Text="Checking local model pack..."
                                        Style="{StaticResource MutedTextStyle}"
@@ -258,6 +261,9 @@
                                     HorizontalAlignment="Stretch"
                                     Click="DownloadAnime4KShaders_Click"
                                     AutomationProperties.AutomationId="DownloadAnime4KShadersButton"/>
+                            <HyperlinkButton x:Uid="VideoEnhancerPage_GetAnime4KShadersOfflineButton" x:Name="GetAnime4KShadersOfflineButton" Content="No connection? Get it on another device"
+                                             Click="GetAnime4KShadersOffline_Click"
+                                             AutomationProperties.AutomationId="GetAnime4KShadersOfflineButton"/>
                             <TextBlock x:Uid="VideoEnhancerPage_Anime4KStatus" x:Name="Anime4KStatus"
                                        Text="Checking mpv and local shader pack..."
                                        Style="{StaticResource MutedTextStyle}"

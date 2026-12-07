@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.UI.Dispatching;
 using UniversalConverterX.Core.Utilities;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Services;
 
@@ -99,9 +100,7 @@ public sealed class WatchFolderService : IWatchFolderService, IDisposable
               ?? throw new InvalidOperationException(
                      "WatchFolderService must be constructed on a thread with a DispatcherQueue.");
 
-        var dir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX");
+        var dir = UcxDataPaths.Root;
         Directory.CreateDirectory(dir);
         _configPath = Path.Combine(dir, "watches.json");
 

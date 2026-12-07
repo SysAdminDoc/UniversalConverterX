@@ -12,6 +12,7 @@ using UniversalConverterX.UI.Services;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Views.Pages;
 
@@ -330,7 +331,7 @@ public sealed partial class HomePage : Page
         }
         catch
         {
-            DiagnosticsStatusText.Text = AppLocalizer.Get("Couldn't open the log folder. Check %LocalAppData%\\UniversalConverterX\\logs.");
+            DiagnosticsStatusText.Text = AppLocalizer.Format($"Couldn't open the log folder. Check {UcxDataPaths.Combine("logs")}.");
         }
     }
 

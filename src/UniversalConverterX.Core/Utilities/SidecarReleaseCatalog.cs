@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Core.Utilities;
 
@@ -57,7 +58,7 @@ public static class SidecarReleaseCatalogLoader
                 return Load(candidate, expectedArchitecture);
             }
 
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory);
         }
 
         return new SidecarReleaseCatalogLoadResult(false, null, null);

@@ -24,10 +24,7 @@ public sealed class PostQueueActionService : IPostQueueActionService, IPostQueue
     public PostQueueActionService(IOptions<ConverterXOptions> options)
     {
         _options = options.Value;
-        var reportDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "queue-reports");
+        var reportDirectory = UcxDataPaths.Combine("queue-reports");
         _runner = new PostQueueActionRunner(reportDirectory, this);
     }
 
@@ -62,6 +59,9 @@ public sealed class PostQueueActionService : IPostQueueActionService, IPostQueue
     public Task NotifyAsync(string title, string message, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        // A portable copy never registers for Windows notifications (see App.RegisterNotificationActivation).
+        if (UcxDataPaths.IsPortable)
+            return Task.CompletedTask;
         var notification = new AppNotificationBuilder()
             .AddText(title)
             .AddText(message)

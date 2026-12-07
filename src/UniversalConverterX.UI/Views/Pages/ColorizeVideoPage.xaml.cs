@@ -43,6 +43,7 @@ public sealed partial class ColorizeVideoPage : Page
         {
             ModelStatus.Text = AppLocalizer.Get("colorize engine not built (tools/colorize/build.ps1).");
             DownloadModelButton.IsEnabled = false;
+            GetModelOfflineButton.IsEnabled = false;
             _viewModel.ModelReady = false;
             UpdateColorizeEnabled();
             return;
@@ -70,6 +71,7 @@ public sealed partial class ColorizeVideoPage : Page
                 ? AppLocalizer.Get("DDColor temporal model not downloaded. The Apache-2.0 ONNX pack is ~113 MB.")
                 : AppLocalizer.Get("Model not downloaded. The colourisation weights (BSD-2-Clause) are ~123 MB.");
         DownloadModelButton.IsEnabled = !_viewModel.IsBusy && !disabled;
+        GetModelOfflineButton.IsEnabled = DownloadModelButton.IsEnabled;
         DownloadModelButton.Content = ready
             ? AppLocalizer.Get("Re-verify model")
             : tier == "ddcolor-temporal"
@@ -127,6 +129,35 @@ public sealed partial class ColorizeVideoPage : Page
             _viewModel.IsBusy = false;
             await RefreshModelStatusAsync();
         }
+    }
+
+    private async void GetModelOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel.IsBusy || _runner.Locate("colorize") is null) return;
+
+        var tier = SelectedTier();
+        _viewModel.IsBusy = true;
+        DownloadModelButton.IsEnabled = false;
+        GetModelOfflineButton.IsEnabled = false;
+        ColorizeButton.IsEnabled = false;
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec(tier == "ddcolor-temporal" ? "colorize-ddcolor" : "colorize-classic"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => ModelStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _viewModel.IsBusy = false;
+        }
+
+        await RefreshModelStatusAsync();
+        if (status is not null)
+            ModelStatus.Text = status;
     }
 
     // ── Input ────────────────────────────────────────────────────────────────
@@ -209,6 +240,7 @@ public sealed partial class ColorizeVideoPage : Page
         _cts = new CancellationTokenSource();
         ColorizeButton.IsEnabled = false;
         DownloadModelButton.IsEnabled = false;
+        GetModelOfflineButton.IsEnabled = false;
         CancelButton.IsEnabled = true;
         ColorizeProgress.Visibility = Visibility.Visible;
         ColorizeProgress.Value = 0;
@@ -240,6 +272,7 @@ public sealed partial class ColorizeVideoPage : Page
             _cts = null;
             CancelButton.IsEnabled = false;
             DownloadModelButton.IsEnabled = true;
+            GetModelOfflineButton.IsEnabled = true;
             ColorizeProgress.Visibility = Visibility.Collapsed;
             UpdateColorizeEnabled();
         }

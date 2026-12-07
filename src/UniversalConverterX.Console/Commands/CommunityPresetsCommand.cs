@@ -3,6 +3,7 @@ using System.Text.Json;
 using Spectre.Console;
 using Spectre.Console.Cli;
 using UniversalConverterX.Core.Services;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Console.Commands;
 
@@ -116,9 +117,7 @@ public sealed class CommunityPresetsCommand : Command<CommunityPresetsCommand.Se
             return 2;
         }
 
-        var destination = settings.Destination ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX", "presets");
+        var destination = settings.Destination ?? UcxDataPaths.Combine("presets");
         var result = service.Install(
             catalogPath, settings.Id, destination, settings.AcceptedSha256);
         if (json)
@@ -186,7 +185,7 @@ public sealed class CommunityPresetsCommand : Command<CommunityPresetsCommand.Se
             var candidate = Path.Combine(directory.FullName, "community-presets", "catalog.json");
             if (File.Exists(candidate))
                 return candidate;
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory);
         }
         return null;
     }

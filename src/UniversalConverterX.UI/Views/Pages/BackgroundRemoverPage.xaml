@@ -247,6 +247,9 @@
                                 HorizontalAlignment="Stretch" Style="{StaticResource SecondaryButtonStyle}"
                                 Click="DownloadModel_Click"
                                 AutomationProperties.AutomationId="BackgroundRemoverDownloadModelButton"/>
+                        <HyperlinkButton x:Uid="BackgroundRemoverPage_GetModelOfflineButton" x:Name="GetModelOfflineButton" Content="No connection? Get it on another device"
+                                         Click="GetModelOffline_Click"
+                                         AutomationProperties.AutomationId="BackgroundRemoverGetModelOfflineButton"/>
                     </StackPanel>
                 </Border>
 

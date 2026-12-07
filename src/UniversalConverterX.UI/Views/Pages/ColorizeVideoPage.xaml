@@ -91,6 +91,9 @@
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     AutomationProperties.AutomationId="ColorizeDownloadModelButton"
                                     Click="DownloadModel_Click"/>
+                            <HyperlinkButton x:Uid="ColorizeVideoPage_GetModelOfflineButton" x:Name="GetModelOfflineButton" Content="No connection? Get it on another device"
+                                             Click="GetModelOffline_Click"
+                                             AutomationProperties.AutomationId="ColorizeGetModelOfflineButton"/>
                         </StackPanel>
                     </Border>
 

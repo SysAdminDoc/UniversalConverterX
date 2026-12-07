@@ -154,6 +154,9 @@ def _shader_dir() -> Path:
     configured = os.environ.get("UCX_ANIME4K_SHADERS")
     if configured:
         return Path(configured).expanduser().resolve()
+    data = os.environ.get("UCX_DATA_DIR")
+    if data:
+        return Path(data) / "models" / "anime4k" / _ANIME4K_VERSION
     local_app_data = os.environ.get("LOCALAPPDATA")
     base = Path(local_app_data) if local_app_data else Path.home() / ".local" / "share"
     return base / "UniversalConverterX" / "models" / "anime4k" / _ANIME4K_VERSION

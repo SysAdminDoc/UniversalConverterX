@@ -948,6 +948,9 @@
   <data name="BackgroundRemoverPage_DownloadModelButton.Content" xml:space="preserve">
     <value>Скачать проверенную модель (168 МБ)</value>
   </data>
+  <data name="BackgroundRemoverPage_GetModelOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
+  </data>
   <data name="BackgroundRemoverPage_InvertMaskToggle.Header" xml:space="preserve">
     <value>Инвертировать маску (оставить фон)</value>
   </data>
@@ -1206,6 +1209,9 @@
   <data name="Code_000E5506EEB9E750D4A1" xml:space="preserve">
     <value>Модель DDColor temporal не скачана. Пакет ONNX (Apache-2.0) занимает ~113 МБ.</value>
   </data>
+  <data name="Code_002C95411A310E05F96B" xml:space="preserve">
+    <value>Не удалось импортировать: {0}</value>
+  </data>
   <data name="Code_0072F9B01AEBEDAE7020" xml:space="preserve">
     <value>Готово к рефреймингу (клипов: {0}). {1}</value>
   </data>
@@ -1247,6 +1253,9 @@
   </data>
   <data name="Code_037545D11B377A7F2ABA" xml:space="preserve">
     <value>Доступны встроенное определение по сигнатурам и анализ потоков через FFprobe. FFprobe: {0}</value>
+  </data>
+  <data name="Code_043431EB438AF3CFEF2A" xml:space="preserve">
+    <value>Откройте эту страницу на устройстве с интернетом и скачайте файл {0} для Windows. Скопируйте его на этот компьютер, затем нажмите «Импортировать файл».</value>
   </data>
   <data name="Code_045217ED80EED6AB0AF7" xml:space="preserve">
     <value>Добавьте видеофайлы, чтобы создать очередь расшифровки.</value>
@@ -1317,6 +1326,9 @@
   <data name="Code_0B26775E454BEFE1F2B5" xml:space="preserve">
     <value>Готово — источников субтитров: {0} -&gt; .{1}.</value>
   </data>
+  <data name="Code_0C18EA0D7286AA0F246F" xml:space="preserve">
+    <value>U2Net Human Seg (видео)</value>
+  </data>
   <data name="Code_0C3C14DB48F02D77C32F" xml:space="preserve">
     <value>Экспорт отредактированного предпросмотра...</value>
   </data>
@@ -1386,6 +1398,9 @@
   <data name="Code_12F66AFDE2063EFC11DA" xml:space="preserve">
     <value>Применён рекомендуемый профиль вывода {0}.</value>
   </data>
+  <data name="Code_135354C7291A042657AC" xml:space="preserve">
+    <value>Откройте эту ссылку на устройстве с интернетом или отсканируйте код телефоном. Скопируйте файл на этот компьютер, затем нажмите «Импортировать файл».</value>
+  </data>
   <data name="Code_1385B5EBAEF4E9F6583B" xml:space="preserve">
     <value>Ошибка экспорта: {0}</value>
   </data>
@@ -1412,6 +1427,9 @@
   </data>
   <data name="Code_1555429E870A6EFA0E15" xml:space="preserve">
     <value>Умное сжатие недоступно — {0}. {1}</value>
+  </data>
+  <data name="Code_165112E7FEAE50CE2F5A" xml:space="preserve">
+    <value>Ссылка для скачивания {0}</value>
   </data>
   <data name="Code_16ED9ABCDFD42A0C13DD" xml:space="preserve">
     <value>Перетащите в очередь GIF</value>
@@ -1482,6 +1500,9 @@
   <data name="Code_1CDD1463C4D0F062EB7E" xml:space="preserve">
     <value>Запись Blu-ray завершена, папка BDMV сохранена в {0}.</value>
   </data>
+  <data name="Code_1D1AF78CF214A1520FBD" xml:space="preserve">
+    <value>Импорт инструментов недоступен. Установите инструменты вручную.</value>
+  </data>
   <data name="Code_1D8AC6D8A4F148EA0020" xml:space="preserve">
     <value>Не удалось создать кэш анализа: {0}</value>
   </data>
@@ -1506,6 +1527,9 @@
   <data name="Code_1EA442A134B2A184BD5D" xml:space="preserve">
     <value>Нет</value>
   </data>
+  <data name="Code_1F6759EB0813660D9345" xml:space="preserve">
+    <value>Не удалось открыть папку журналов. Проверьте {0}.</value>
+  </data>
   <data name="Code_1F703BD02A5B856967CC" xml:space="preserve">
     <value>Найти подходящие пресеты</value>
   </data>
@@ -1524,8 +1548,17 @@
   <data name="Code_20FCDDC6D0BB307EDA1F" xml:space="preserve">
     <value>Доверие к плагину обновлено</value>
   </data>
+  <data name="Code_2140F3FD290904F18229" xml:space="preserve">
+    <value>Отсканируйте камерой телефона, чтобы открыть ссылку на нём.</value>
+  </data>
   <data name="Code_21941C5171D71D24B238" xml:space="preserve">
     <value>Распаковано в {0}</value>
+  </data>
+  <data name="Code_2194340E961AB3BD8B31" xml:space="preserve">
+    <value>Импорт завершён</value>
+  </data>
+  <data name="Code_21BB862D8EA675CCF356" xml:space="preserve">
+    <value>Не удалось открыть</value>
   </data>
   <data name="Code_21CA73AA725638B8E9E3" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
@@ -1544,6 +1577,9 @@
   </data>
   <data name="Code_234526BACAE885D8FDFF" xml:space="preserve">
     <value>Найдено моделей: {0}.</value>
+  </data>
+  <data name="Code_23B7B010FBC5CF91856B" xml:space="preserve">
+    <value>Улучшение видео</value>
   </data>
   <data name="Code_242019F21AB4274761FD" xml:space="preserve">
     <value>Модуль Parakeet не установлен в этой сборке.</value>
@@ -1638,6 +1674,9 @@
   <data name="Code_2C052631C3EADFC8760A" xml:space="preserve">
     <value>Записей завершено: {0}, с ошибкой: {1}.</value>
   </data>
+  <data name="Code_2C874F94C745AD3F89B5" xml:space="preserve">
+    <value>Эта сборка не может показать ссылки для скачивания этой модели. Обновите приложение или скачайте модель на компьютере с интернетом.</value>
+  </data>
   <data name="Code_2C8E3E1D6E5D2F3042B3" xml:space="preserve">
     <value>Готово — отрендерено: {0}, с ошибкой: {1}.</value>
   </data>
@@ -1647,8 +1686,14 @@
   <data name="Code_2CD21B02646BEBB31FE5" xml:space="preserve">
     <value>Файлов: {0}</value>
   </data>
+  <data name="Code_2CFF9BAABF56CA002610" xml:space="preserve">
+    <value>Импортировать</value>
+  </data>
   <data name="Code_2D678E00FC1F68E6AA3A" xml:space="preserve">
     <value>Перетащите документы сюда</value>
+  </data>
+  <data name="Code_2DAF3593CAF5B937CF12" xml:space="preserve">
+    <value>Переносной режим</value>
   </data>
   <data name="Code_2DD116494AC3F64FD21E" xml:space="preserve">
     <value>Добавлено файлов из {1}: {0} (ограничение: {2}).</value>
@@ -1679,6 +1724,9 @@
   </data>
   <data name="Code_2FDB97261F9A0629616F" xml:space="preserve">
     <value>Эти элементы уже в очереди или их не удалось прочитать.</value>
+  </data>
+  <data name="Code_30083E43816A8DD3BB99" xml:space="preserve">
+    <value>Импорт инструментов</value>
   </data>
   <data name="Code_30151D2202E4FA18E99E" xml:space="preserve">
     <value>(недоступно: {0})</value>
@@ -1755,8 +1803,14 @@
   <data name="Code_367DBA4432F927710FF4" xml:space="preserve">
     <value>Отменено файлов: {0}</value>
   </data>
+  <data name="Code_368AF3B05677A1364068" xml:space="preserve">
+    <value>{0}: установлен {1}. Для этого инструмента у приложения нет контрольной суммы. SHA-256 файла: {2}.</value>
+  </data>
   <data name="Code_36C2B4DB26DCADEA334C" xml:space="preserve">
     <value>Конвертировать / перепаковать (clipforge)</value>
+  </data>
+  <data name="Code_3717165ECCF2C0243B0C" xml:space="preserve">
+    <value>Условия использования модели: {0}</value>
   </data>
   <data name="Code_373CCD7746C067C0007E" xml:space="preserve">
     <value>Перетащите в очередь сжатия</value>
@@ -1799,6 +1853,9 @@
   </data>
   <data name="Code_3BAC97F3FBC9344B015D" xml:space="preserve">
     <value>Это задание пока нельзя повторить.</value>
+  </data>
+  <data name="Code_3BC1A092E55648B8F614" xml:space="preserve">
+    <value>{0} установлен. Каждый файл совпал с закреплённой контрольной суммой.</value>
   </data>
   <data name="Code_3C8BB01FE576F70F6154" xml:space="preserve">
     <value>Загрузка модели… {0:F0}% ({1})</value>
@@ -1872,6 +1929,9 @@
   <data name="Code_41D3321F452CE7E317D8" xml:space="preserve">
     <value>Нечего переименовывать.</value>
   </data>
+  <data name="Code_4303014CE7C4F6B92D2E" xml:space="preserve">
+    <value>Набор шейдеров Anime4K</value>
+  </data>
   <data name="Code_43042BED69B3C6159C8F" xml:space="preserve">
     <value>Тайтлы для копирования не найдены. Укажите папку VIDEO_TS.</value>
   </data>
@@ -1883,6 +1943,9 @@
   </data>
   <data name="Code_4427329922B4B15CFCE4" xml:space="preserve">
     <value>Недоступно в этой системе — выберите Real-ESRGAN, Anime4K или SeedVR2</value>
+  </data>
+  <data name="Code_44B64EE4A5A9868CA577" xml:space="preserve">
+    <value>Перезапустите приложение, чтобы переключиться.</value>
   </data>
   <data name="Code_4533C9A5892AB70A6DBF" xml:space="preserve">
     <value>{0}, {1} кадр/с, CRF {2}. Вывод: {3}.</value>
@@ -1959,11 +2022,17 @@
   <data name="Code_4DF84459D3CBBC0B5B89" xml:space="preserve">
     <value>Модуль archive не собран. Выполните pwsh tools/archive/build.ps1.</value>
   </data>
+  <data name="Code_4DFE412F5171905A63F8" xml:space="preserve">
+    <value>Распознавание речи</value>
+  </data>
   <data name="Code_4E0D3D8516B720E59787" xml:space="preserve">
     <value>Элементов в списке: {0}.</value>
   </data>
   <data name="Code_4E1CE76E47E23829490C" xml:space="preserve">
     <value>Фрагмент сохранён в {0}.</value>
+  </data>
+  <data name="Code_4E2AD981EDB268E9E7B9" xml:space="preserve">
+    <value>SHA-256: {0}</value>
   </data>
   <data name="Code_4E351F2EFF971EC2690A" xml:space="preserve">
     <value>Пакет шейдеров установлен, проверка mpv...</value>
@@ -2085,6 +2154,12 @@
   <data name="Code_5910022FA213095C7B87" xml:space="preserve">
     <value>Модель готова — найден локальный пакет фиксированной версии.</value>
   </data>
+  <data name="Code_59582151352EEB70E35B" xml:space="preserve">
+    <value>Среда выполнения карт усиления</value>
+  </data>
+  <data name="Code_59649B23BCF5867FB70F" xml:space="preserve">
+    <value>Откройте эту ссылку на устройстве с интернетом или отсканируйте код телефоном. Скопируйте файл на этот компьютер, затем нажмите «Импортировать» и выберите его.</value>
+  </data>
   <data name="Code_59A37A61F79F4A423341" xml:space="preserve">
     <value>Переименовано: {0} · можно отменить</value>
   </data>
@@ -2127,6 +2202,9 @@
   <data name="Code_5CC1FA38FFFE13651BCB" xml:space="preserve">
     <value>Для этого фрагмента оценка недоступна.</value>
   </data>
+  <data name="Code_5D014D00479E207D575D" xml:space="preserve">
+    <value>Эта часть приложения не установлена в этой сборке.</value>
+  </data>
   <data name="Code_5D681D2CCE303FF6EE9F" xml:space="preserve">
     <value>Показано: {0} из {1} последних (всего: {2}).</value>
   </data>
@@ -2166,6 +2244,9 @@
   <data name="Code_60DFD7E3F2556D41DAD6" xml:space="preserve">
     <value>Подготовка показательного фрагмента...</value>
   </data>
+  <data name="Code_61A4415291BA862A8C9C" xml:space="preserve">
+    <value>Колоризация</value>
+  </data>
   <data name="Code_61BF23EA797D8D7E5AC9" xml:space="preserve">
     <value>Распаковка {0}...</value>
   </data>
@@ -2184,11 +2265,17 @@
   <data name="Code_6237BCA8EA656B4DA350" xml:space="preserve">
     <value>Добавлено изображений из {1}: {0}.</value>
   </data>
+  <data name="Code_62A2DC1BD5977C030457" xml:space="preserve">
+    <value>Открыть в браузере</value>
+  </data>
   <data name="Code_62B188B0A99DDC14C105" xml:space="preserve">
     <value>Все инструменты конвертации уже установлены.</value>
   </data>
   <data name="Code_62BD290AFDDD3C5B50F6" xml:space="preserve">
     <value>Задание конвертации</value>
+  </data>
+  <data name="Code_6335A980462028A1477B" xml:space="preserve">
+    <value>Модель распространяется по лицензии {0}. Импортируя её, вы подтверждаете, что принимаете эту лицензию.</value>
   </data>
   <data name="Code_637F1843812A745F69C8" xml:space="preserve">
     <value>Состояние пресетов</value>
@@ -2235,6 +2322,9 @@
   <data name="Code_69194CFE6C47EC0094E7" xml:space="preserve">
     <value>Найдено моделей: {0}. Для видео быстрее всего работает realesr-animevideov3.</value>
   </data>
+  <data name="Code_6A9E73CF0D4214115261" xml:space="preserve">
+    <value>Импортировать файл</value>
+  </data>
   <data name="Code_6B471EF3562CCDE4835A" xml:space="preserve">
     <value>Пользовательские пресеты хранятся в {0}</value>
   </data>
@@ -2246,6 +2336,9 @@
   </data>
   <data name="Code_6C2950AA59C04BAA2276" xml:space="preserve">
     <value>Краткое содержание скопировано в буфер обмена.</value>
+  </data>
+  <data name="Code_6C59E181AD34245FB5EF" xml:space="preserve">
+    <value>Эта модель состоит из {0} файлов. Скачайте каждый на устройстве с интернетом и положите их в одну папку на этом компьютере. Затем нажмите «Импортировать» и выберите эту папку. Файлы распознаются по имени или размеру, поэтому переименованные файлы тоже подойдут.</value>
   </data>
   <data name="Code_6CAAC9A94C169E784503" xml:space="preserve">
     <value>Добавить в очередь упаковки</value>
@@ -2292,8 +2385,14 @@
   <data name="Code_7106DD185E6F93BCB762" xml:space="preserve">
     <value>Перетащите изображения, чтобы создать очередь апскейла.</value>
   </data>
+  <data name="Code_719D0EE714FCA93625EF" xml:space="preserve">
+    <value>Удаление фона</value>
+  </data>
   <data name="Code_71AA0815879B91669B31" xml:space="preserve">
     <value>Мультиплексирование точных глав с помощью FFmpeg (копирование потока)...</value>
+  </data>
+  <data name="Code_71E02F22899AA9112E05" xml:space="preserve">
+    <value>Синтез речи</value>
   </data>
   <data name="Code_726F51A2B76F69F30329" xml:space="preserve">
     <value>В этой папке нет поддерживаемых видео.</value>
@@ -2436,6 +2535,9 @@
   <data name="Code_81B2744B52D808A10E30" xml:space="preserve">
     <value>Добавьте видео или изображения, чтобы создать очередь удаления.</value>
   </data>
+  <data name="Code_826952C3F75EED3B7BB0" xml:space="preserve">
+    <value>Не удалось импортировать инструмент</value>
+  </data>
   <data name="Code_82B93630A921DDDF9537" xml:space="preserve">
     <value>Запуск...</value>
   </data>
@@ -2486,6 +2588,9 @@
   </data>
   <data name="Code_865F4489A77DE75DF6C1" xml:space="preserve">
     <value>Скачать пакет шейдеров Anime4K?</value>
+  </data>
+  <data name="Code_86F866B312F07D004CDB" xml:space="preserve">
+    <value>Не удалось импортировать файл: {0}</value>
   </data>
   <data name="Code_876C1503459F651557FF" xml:space="preserve">
     <value>Готово — шрифтов: {0} -&gt; .{1}.</value>
@@ -2562,6 +2667,9 @@
   <data name="Code_8D0151D69C88DC32FC89" xml:space="preserve">
     <value>Края кадрирования без потерь должны быть неотрицательными целыми числами, и хотя бы одно значение должно быть больше нуля.</value>
   </data>
+  <data name="Code_8D525E5F158B9AFE05F3" xml:space="preserve">
+    <value>Скопировано</value>
+  </data>
   <data name="Code_8DC001980584AC42EEFF" xml:space="preserve">
     <value>Открыть для обрезки без потерь</value>
   </data>
@@ -2580,11 +2688,17 @@
   <data name="Code_8E99C7C8FCAD2D11CC32" xml:space="preserve">
     <value>Ошибка расшифровки ({0}).</value>
   </data>
+  <data name="Code_8F96C723854AD3CE11BF" xml:space="preserve">
+    <value>Импорт... {0:F0}%</value>
+  </data>
   <data name="Code_8FCAEA374652D301CF2F" xml:space="preserve">
     <value>Локальный перевод субтитров...</value>
   </data>
   <data name="Code_900689DB8E06A068F154" xml:space="preserve">
     <value>Распаковать</value>
+  </data>
+  <data name="Code_90845DACAB44F8434FE3" xml:space="preserve">
+    <value>Получить {0} на другом устройстве</value>
   </data>
   <data name="Code_9145E9FD26526DADE2AF" xml:space="preserve">
     <value>Осталось {0:mm\:ss}</value>
@@ -2643,6 +2757,9 @@
   <data name="Code_9889EDDCC6D96B6AF27D" xml:space="preserve">
     <value>Ошибка упаковки: {0}</value>
   </data>
+  <data name="Code_98ADEBC95BABF2E11927" xml:space="preserve">
+    <value>Не удалось импортировать файл. Проверьте свободное место на диске и права доступа.</value>
+  </data>
   <data name="Code_98BA628BDB54277093E2" xml:space="preserve">
     <value>Проверка локального пакета моделей дикторов...</value>
   </data>
@@ -2673,6 +2790,9 @@
   <data name="Code_9C79CE25A2D21F0D2D91" xml:space="preserve">
     <value>Планируемый движок: {0}</value>
   </data>
+  <data name="Code_9CB3DBCEE7EA554D4C9F" xml:space="preserve">
+    <value>Модель разметки видео</value>
+  </data>
   <data name="Code_9CBCBC36A49C0AC41988" xml:space="preserve">
     <value>Загрузка шейдеров Anime4K фиксированной версии...</value>
   </data>
@@ -2696,6 +2816,9 @@
   </data>
   <data name="Code_9ED3EA681EFEE17CED00" xml:space="preserve">
     <value>Голосов для выбранного языка: {0}.</value>
+  </data>
+  <data name="Code_9EE14356574CECEF1847" xml:space="preserve">
+    <value>QR-код для {0}</value>
   </data>
   <data name="Code_9F14F4D2AE6BB57337A6" xml:space="preserve">
     <value>Загружено глав с точными PTS: {0}. Измените нужные поля и сохраните новую копию.</value>
@@ -2904,6 +3027,9 @@
   <data name="Code_B446139F4FE915AC3669" xml:space="preserve">
     <value>Редактор глав не установлен. Соберите его с помощью tools/chaptermark/build.ps1.</value>
   </data>
+  <data name="Code_B4C40DE7ADF19B49A804" xml:space="preserve">
+    <value>Карты усиления UltraHDR</value>
+  </data>
   <data name="Code_B4EF84203FC17C5A8E56" xml:space="preserve">
     <value>Готово — завершено: {0}, с ошибкой: {1}.</value>
   </data>
@@ -2949,6 +3075,9 @@
   <data name="Code_B7A13C754376C55E708F" xml:space="preserve">
     <value>Ничего не переименовано — {0}</value>
   </data>
+  <data name="Code_B7A3CD401B23DD41033E" xml:space="preserve">
+    <value>Импорт...</value>
+  </data>
   <data name="Code_B7BA27C397E3E664CFF9" xml:space="preserve">
     <value>Поместите модель .rnnn в tools/rnnoise/models/ — хороший вариант по умолчанию: cb.rnnn из github.com/GregorR/rnnoise-models.</value>
   </data>
@@ -2966,6 +3095,9 @@
   </data>
   <data name="Code_B93900BDED315D0407C8" xml:space="preserve">
     <value>Обработка...</value>
+  </data>
+  <data name="Code_B9391A2D7029AC5D808F" xml:space="preserve">
+    <value>Импортировать скачанные файлы</value>
   </data>
   <data name="Code_B9561481E8E097DCC6EB" xml:space="preserve">
     <value>Скачать пакет восстановления SeedVR2?</value>
@@ -3057,14 +3189,23 @@
   <data name="Code_C279BF4C274C43A38F00" xml:space="preserve">
     <value>Апскейл видео</value>
   </data>
+  <data name="Code_C2F0E5BA6CCE32346352" xml:space="preserve">
+    <value>Страница загрузки</value>
+  </data>
   <data name="Code_C305C8C1CF28030CDFCB" xml:space="preserve">
     <value>Ошибка загрузки: {0}.</value>
   </data>
   <data name="Code_C452CCD09AD47843DA99" xml:space="preserve">
     <value>Вшивание отредактированных субтитров в видео...</value>
   </data>
+  <data name="Code_C46DD0B0D9E9AAF18122" xml:space="preserve">
+    <value>Папка данных: {0}</value>
+  </data>
   <data name="Code_C4FE4F527B9BA22CFA89" xml:space="preserve">
     <value>Сканировать VIDEO_TS</value>
+  </data>
+  <data name="Code_C53908D8A44C3C52322C" xml:space="preserve">
+    <value>Офлайн-модель дикторов</value>
   </data>
   <data name="Code_C5967895DFA9A3F58EBF" xml:space="preserve">
     <value>Ошибка проверки</value>
@@ -3106,6 +3247,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_C886060A392B940925FA" xml:space="preserve">
     <value>Перетащите в очередь апскейла</value>
+  </data>
+  <data name="Code_C92E17A3094373BBB9BD" xml:space="preserve">
+    <value>Эта модель уже установлена. Повторный импорт проверит файлы и заменит их.</value>
   </data>
   <data name="Code_C952BA4D9C5D1073DFEE" xml:space="preserve">
     <value>Не удалось прочитать дорожки: {0}</value>
@@ -3150,6 +3294,9 @@ SHA-256: {0}</value>
   <data name="Code_CDEAC8B9A205F14C5BA8" xml:space="preserve">
     <value>Из этой папки не добавлено поддерживаемых видеофайлов.</value>
   </data>
+  <data name="Code_CE44856D9E644E3E4FF8" xml:space="preserve">
+    <value>Увеличение изображений</value>
+  </data>
   <data name="Code_CE63286B511DCA8E3A30" xml:space="preserve">
     <value>Успешно скачано инструментов: {0}.</value>
   </data>
@@ -3158,6 +3305,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_CF3A03B0D0B341D45590" xml:space="preserve">
     <value>Скачать модель DDColor (113 МБ)</value>
+  </data>
+  <data name="Code_CF572BE13669D3E94759" xml:space="preserve">
+    <value>Windows не разрешила изменения в папке приложения ({0}). Переместите приложение в свою папку, например в «Документы» или на USB-накопитель, и попробуйте снова.</value>
   </data>
   <data name="Code_CFBB4D38D4A4E28D981A" xml:space="preserve">
     <value>Дорожки · {0}</value>
@@ -3204,6 +3354,9 @@ SHA-256: {0}</value>
   <data name="Code_D477288CDBEAF216F729" xml:space="preserve">
     <value>Восстановлено файлов с сохранёнными настройками компрессора: {0}.</value>
   </data>
+  <data name="Code_D49464383AA451916534" xml:space="preserve">
+    <value>Импортируя модель, вы подтверждаете, что принимаете её лицензию.</value>
+  </data>
   <data name="Code_D4A98EFED13A831A07E2" xml:space="preserve">
     <value>Перетащите в слайд-шоу</value>
   </data>
@@ -3224,6 +3377,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_D5CA30E2AEC3B816E2A7" xml:space="preserve">
     <value>Невозможно запустить повторно, так как исходный файл отсутствует: {0}</value>
+  </data>
+  <data name="Code_D5CB934F8035E733AE4C" xml:space="preserve">
+    <value>Не удалось скопировать</value>
   </data>
   <data name="Code_D5DE6F755CDB012C66F4" xml:space="preserve">
     <value>С ошибкой: {0}</value>
@@ -3279,6 +3435,9 @@ SHA-256: {0}</value>
   <data name="Code_DA1573591AE382AAA414" xml:space="preserve">
     <value>Нет доступной для записи папки загрузок.</value>
   </data>
+  <data name="Code_DA326DF28AFBC391AA18" xml:space="preserve">
+    <value>У {0} есть собственный установщик. Скачайте его с этой страницы на устройстве с интернетом, скопируйте на этот компьютер и запустите. После установки приложение найдёт его само.</value>
+  </data>
   <data name="Code_DA8F07A9B8E6849277FF" xml:space="preserve">
     <value>Расшифровка - {0:F0}%</value>
   </data>
@@ -3296,6 +3455,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DBEBCFE15E9DEE26347E" xml:space="preserve">
     <value>Папка плагинов</value>
+  </data>
+  <data name="Code_DBF362D4F210C780513A" xml:space="preserve">
+    <value>Копировать ссылку</value>
   </data>
   <data name="Code_DCBD3394CF6B9585856B" xml:space="preserve">
     <value>Сохранённый исходный файл компрессора больше недоступен.</value>
@@ -3332,6 +3494,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DFA4C33F7349073126DA" xml:space="preserve">
     <value>Готово — найдено сцен: {0}.</value>
+  </data>
+  <data name="Code_DFBC6E4DFD9623ABAB57" xml:space="preserve">
+    <value>{0}: не удалось определить, какой это инструмент. Нажмите кнопку с кодом рядом с нужным инструментом и импортируйте файл оттуда.</value>
   </data>
   <data name="Code_DFC301EA677B7DB757AA" xml:space="preserve">
     <value>В этой папке нет поддерживаемых видеофайлов.</value>
@@ -3384,6 +3549,9 @@ SHA-256: {0}</value>
   <data name="Code_E583795DB24FA8C9B3AA" xml:space="preserve">
     <value>Настройки успешно сохранены.</value>
   </data>
+  <data name="Code_E5985BE609E7A56F017E" xml:space="preserve">
+    <value>Временная модель DDColor</value>
+  </data>
   <data name="Code_E5B36DB231887104CD18" xml:space="preserve">
     <value>Модель готова — раскрашивание выполняется офлайн на CPU.</value>
   </data>
@@ -3413,6 +3581,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_E7E90CE16966CC1B6D84" xml:space="preserve">
     <value>Апскейл {0} в Anime4K, режим {1}... ({2}/{3})</value>
+  </data>
+  <data name="Code_E836F7DEAA6C0A1D97D3" xml:space="preserve">
+    <value>{0}: установлен {1}. Файл совпадает с контрольной суммой, которую ожидает приложение.</value>
   </data>
   <data name="Code_E837E548AAD156A90CE3" xml:space="preserve">
     <value>Сначала выберите голос.</value>
@@ -3552,6 +3723,9 @@ SHA-256: {0}</value>
   <data name="Code_F51243B964CED7D6CC27" xml:space="preserve">
     <value>{0} и ещё {1}</value>
   </data>
+  <data name="Code_F518150EF5AB293B5638" xml:space="preserve">
+    <value>Пакет восстановления SeedVR2</value>
+  </data>
   <data name="Code_F526E568C414C2DCE37E" xml:space="preserve">
     <value>Не удалось переименовать {0}, и полный откат невозможен: {1}</value>
   </data>
@@ -3639,6 +3813,12 @@ SHA-256: {0}</value>
   <data name="Code_FE4CAFA1969B83E2D6A2" xml:space="preserve">
     <value>Готово — увеличено: {0}, с ошибкой: {1}.</value>
   </data>
+  <data name="Code_FF2B44469FB356999CFA" xml:space="preserve">
+    <value>Ничего не импортировано</value>
+  </data>
+  <data name="Code_FF7DC590E9EF6E59A503" xml:space="preserve">
+    <value>Модель колоризации</value>
+  </data>
   <data name="Code_FFA7E953AE2AC69462FD" xml:space="preserve">
     <value>Загрузка каталога голосов...</value>
   </data>
@@ -3665,6 +3845,9 @@ SHA-256: {0}</value>
   </data>
   <data name="ColorizeVideoPage_DownloadModelButton.Content" xml:space="preserve">
     <value>Скачать модель (123 МБ)</value>
+  </data>
+  <data name="ColorizeVideoPage_GetModelOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
   </data>
   <data name="ColorizeVideoPage_Item_001.Text" xml:space="preserve">
     <value>Раскрашивание</value>
@@ -6940,6 +7123,9 @@ libx264
   <data name="SettingsWindow_HardwareAccelComboBox.Header" xml:space="preserve">
     <value>Аппаратное ускорение</value>
   </data>
+  <data name="SettingsWindow_ImportToolFilesButton.Content" xml:space="preserve">
+    <value>Импортировать скачанные файлы</value>
+  </data>
   <data name="SettingsWindow_Item_001.Title" xml:space="preserve">
     <value>Настройки - UniversalConverter X</value>
   </data>
@@ -7129,6 +7315,15 @@ libx264
   <data name="SettingsWindow_LanguageSystem.Content" xml:space="preserve">
     <value>Язык Windows</value>
   </data>
+  <data name="SettingsWindow_ModelPacksEmptyText.Text" xml:space="preserve">
+    <value>В этой сборке не установлены движки ИИ с пакетами моделей.</value>
+  </data>
+  <data name="SettingsWindow_ModelPacksHeaderText.Text" xml:space="preserve">
+    <value>Пакеты моделей ИИ</value>
+  </data>
+  <data name="SettingsWindow_ModelPacksHintText.Text" xml:space="preserve">
+    <value>Кнопка с кодом передаёт ссылки для скачивания модели на другое устройство, а затем файлы можно импортировать здесь. Перед установкой каждый файл сверяется с закреплённой суммой SHA-256.</value>
+  </data>
   <data name="SettingsWindow_NoPluginsText.Text" xml:space="preserve">
     <value>Плагины не найдены. Поместите папку плагина с файлом manifest.json в локальную папку плагинов.</value>
   </data>
@@ -7155,6 +7350,18 @@ libx264
   </data>
   <data name="SettingsWindow_OverwriteBehaviorComboBox.Header" xml:space="preserve">
     <value>Если выходной файл существует</value>
+  </data>
+  <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
+    <value>Хранит настройки, историю, журналы, скачанные инструменты, модели и временные файлы в папке данных рядом с приложением, поэтому всё приложение можно держать на USB-накопителе. В переносном режиме уведомления Windows и списки переходов отключены, так как Windows хранит их в профиле пользователя. Вступает в силу после перезапуска приложения. Ничего не копируется.</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
+    <value>Переносной режим</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.OffContent" xml:space="preserve">
+    <value>Данные в профиле Windows</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.OnContent" xml:space="preserve">
+    <value>Данные рядом с приложением</value>
   </data>
   <data name="SettingsWindow_PostConversionActionComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>Укажите, что делать с исходными файлами после создания результата: оставить, переместить в папку архива или удалить безвозвратно.</value>
@@ -7248,6 +7455,9 @@ libx264
   </data>
   <data name="SettingsWindow_ThemeComboBox.Header" xml:space="preserve">
     <value>Тема приложения</value>
+  </data>
+  <data name="SettingsWindow_ToolsOfflineHintText.Text" xml:space="preserve">
+    <value>На этом компьютере нет интернета? Нажмите кнопку с кодом рядом с инструментом, чтобы получить ссылку для скачивания, скачайте файл на другом устройстве и импортируйте его здесь.</value>
   </data>
   <data name="SettingsWindow_ToolsPathTextBox.Header" xml:space="preserve">
     <value>Папка инструментов</value>
@@ -7455,6 +7665,12 @@ libx264
   </data>
   <data name="SpeechToTextPage_FfmpegWhisperBackend.Content" xml:space="preserve">
     <value>Фильтр whisper в FFmpeg (лёгкий · встроенный)</value>
+  </data>
+  <data name="SpeechToTextPage_GetDiarizationModelOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
+  </data>
+  <data name="SpeechToTextPage_GetParakeetModelOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
   </data>
   <data name="SpeechToTextPage_Item_001.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Удалить из очереди</value>
@@ -8100,6 +8316,12 @@ libx264
   </data>
   <data name="VideoEnhancerPage_EngineCombo.Header" xml:space="preserve">
     <value>Движок восстановления</value>
+  </data>
+  <data name="VideoEnhancerPage_GetAnime4KShadersOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
+  </data>
+  <data name="VideoEnhancerPage_GetSeedVr2ModelOfflineButton.Content" xml:space="preserve">
+    <value>Нет интернета? Скачайте на другом устройстве</value>
   </data>
   <data name="VideoEnhancerPage_Item_001.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Удалить</value>

@@ -131,7 +131,7 @@ public sealed class SidecarRunner : ISidecarRunner
                 ErrorMessage:
                     $"Could not locate '{toolName}.exe'. Build it with " +
                     $"`pwsh tools/{toolName}/build.ps1`, or drop a frozen exe at " +
-                    $"%LocalAppData%/UniversalConverterX/tools/{toolName}/{toolName}.exe. " +
+                    $"{UcxDataPaths.Combine("tools", toolName, toolName + ".exe")}. " +
                     "Third-party engines must also be explicitly trusted in Settings > Plugins.",
                 ExitCode: -1);
         }
@@ -850,7 +850,7 @@ public sealed class SidecarRunner : ISidecarRunner
             var candidate = Path.Combine(dir.FullName, "tools", "bin");
             if (Directory.Exists(candidate))
                 return candidate;
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
         return null;
@@ -946,7 +946,7 @@ public sealed class SidecarRunner : ISidecarRunner
                 }
                 catch { }
             }
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory);
         }
 
         return null;
@@ -1077,7 +1077,7 @@ public sealed class SidecarRunner : ISidecarRunner
                 var candidate = Path.Combine(dir.FullName, rel);
                 if (File.Exists(candidate)) { _cachedFfprobe = candidate; return candidate; }
             }
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
         var path = Environment.GetEnvironmentVariable("PATH") ?? "";
         foreach (var p in path.Split(';'))
@@ -1102,19 +1102,19 @@ public sealed class SidecarRunner : ISidecarRunner
     /// </summary>
     private static string? ResolveModelCacheDirectory()
     {
+        // A portable copy only looks inside its own folder, so models never land
+        // in a tools folder that happens to sit higher up on the drive.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null)
         {
             var toolsDir = Path.Combine(dir.FullName, "tools");
             if (Directory.Exists(toolsDir))
                 return Path.Combine(toolsDir, "_models");
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
-        var localApp = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX", "tools");
-        if (Directory.Exists(localApp))
+        var localApp = UcxDataPaths.Combine("tools");
+        if (UcxDataPaths.IsPortable || Directory.Exists(localApp))
             return Path.Combine(localApp, "_models");
 
         return null;

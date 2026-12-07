@@ -3,6 +3,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using UniversalConverterX.Console.Configuration;
 using UniversalConverterX.Console.Presets;
+using UniversalConverterX.Core.Configuration;
 using UniversalConverterX.Core.Services;
 
 namespace UniversalConverterX.Console.Commands;
@@ -128,7 +129,7 @@ public class ConvertPresetCommand : Command<ConvertPresetCommand.Settings>
         if (presets.Count == 0)
         {
             AnsiConsole.MarkupLine("[grey]No presets discovered. " +
-                "Drop *.preset.xml files in %LocalAppData%/UniversalConverterX/presets/ " +
+                $"Drop *.preset.xml files in {Markup.Escape(UcxDataPaths.Combine("presets"))} " +
                 "or %ProgramFiles%/UniversalConverterX/presets/.[/]");
             return;
         }

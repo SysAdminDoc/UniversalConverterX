@@ -311,6 +311,9 @@
                                     HorizontalAlignment="Stretch"
                                     Click="DownloadParakeetModel_Click"
                                     AutomationProperties.AutomationId="DownloadParakeetModelButton"/>
+                            <HyperlinkButton x:Uid="SpeechToTextPage_GetParakeetModelOfflineButton" x:Name="GetParakeetModelOfflineButton" Content="No connection? Get it on another device"
+                                             Click="GetParakeetModelOffline_Click"
+                                             AutomationProperties.AutomationId="GetParakeetModelOfflineButton"/>
                             <TextBlock x:Uid="SpeechToTextPage_ParakeetModelStatus" x:Name="ParakeetModelStatus"
                                        Text="Checking local model pack..."
                                        Style="{StaticResource MutedTextStyle}"
@@ -397,6 +400,9 @@
                                     HorizontalAlignment="Stretch"
                                     Click="DownloadDiarizationModel_Click"
                                     AutomationProperties.AutomationId="DownloadDiarizationModelButton"/>
+                            <HyperlinkButton x:Uid="SpeechToTextPage_GetDiarizationModelOfflineButton" x:Name="GetDiarizationModelOfflineButton" Content="No connection? Get it on another device"
+                                             Click="GetDiarizationModelOffline_Click"
+                                             AutomationProperties.AutomationId="GetDiarizationModelOfflineButton"/>
                             <TextBlock x:Uid="SpeechToTextPage_DiarizationModelStatus"
                                        x:Name="DiarizationModelStatus"
                                        Text="Checking local speaker model pack..."

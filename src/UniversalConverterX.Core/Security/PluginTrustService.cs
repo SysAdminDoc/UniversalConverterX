@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using UniversalConverterX.Core.Utilities;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Core.Security;
 
@@ -70,14 +71,8 @@ public sealed class PluginTrustService : IPluginTrustService
 
     public PluginTrustService()
         : this(
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX",
-                "plugins"),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX",
-                "plugin-trust.json"))
+            UcxDataPaths.Combine("plugins"),
+            UcxDataPaths.Combine("plugin-trust.json"))
     {
     }
 

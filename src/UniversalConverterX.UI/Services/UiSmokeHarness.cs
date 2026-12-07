@@ -1,9 +1,16 @@
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using UniversalConverterX.Core.Interfaces;
+using UniversalConverterX.Core.Services;
 using UniversalConverterX.UI.Views;
 
 namespace UniversalConverterX.UI.Services;
@@ -14,7 +21,8 @@ namespace UniversalConverterX.UI.Services;
 internal sealed record UiSmokeOptions(
     string ReportDirectory,
     bool CaptureEveryPage,
-    TimeSpan PageTimeout);
+    TimeSpan PageTimeout,
+    bool SkipRoutes = false);
 
 /// <summary>
 /// Result of navigating one route in one theme.
@@ -50,6 +58,11 @@ internal static class UiSmokeHarness
         ("dark", ElementTheme.Dark),
     ];
 
+    // Tools whose offline dialog the Settings pass opens: one with a pinned
+    // direct link, one whose link is a release page, and one that comes with
+    // its own installer.
+    private static readonly string[] OfflineDialogTools = ["ffmpeg", "pandoc", "libreoffice"];
+
     private static readonly List<string> UnhandledExceptions = [];
 
     /// <summary>True once the harness has taken over this process.</summary>
@@ -64,6 +77,7 @@ internal static class UiSmokeHarness
 
         string? reportDirectory = null;
         var captureEveryPage = false;
+        var skipRoutes = false;
         var timeout = TimeSpan.FromSeconds(20);
         var requested = false;
 
@@ -81,6 +95,11 @@ internal static class UiSmokeHarness
             else if (argument.Equals("--ui-smoke-capture-all", StringComparison.OrdinalIgnoreCase))
             {
                 captureEveryPage = true;
+            }
+            else if (argument.Equals("--ui-smoke-skip-routes", StringComparison.OrdinalIgnoreCase))
+            {
+                // Settings pass only, for a quick check of that window.
+                skipRoutes = true;
             }
             else if (argument.Equals("--ui-smoke-timeout", StringComparison.OrdinalIgnoreCase)
                 && index + 1 < argv.Count
@@ -103,7 +122,8 @@ internal static class UiSmokeHarness
         return new UiSmokeOptions(
             Path.GetFullPath(reportDirectory),
             captureEveryPage,
-            timeout);
+            timeout,
+            skipRoutes);
     }
 
     /// <summary>
@@ -134,7 +154,8 @@ internal static class UiSmokeHarness
         var results = new List<UiSmokeResult>();
         try
         {
-            foreach (var (themeName, theme) in Themes)
+            var themes = options.SkipRoutes ? Array.Empty<(string Name, ElementTheme Theme)>() : Themes;
+            foreach (var (themeName, theme) in themes)
             {
                 UiTestHooks.ApplyTheme(window, theme);
                 await SettleAsync().ConfigureAwait(true);
@@ -153,23 +174,35 @@ internal static class UiSmokeHarness
                 }
             }
 
-            // Narrow-window reflow: every page must survive the smallest
-            // supported width without throwing during re-layout.
-            UiTestHooks.ResizeWindow(window, 640, 720);
-            await SettleAsync().ConfigureAwait(true);
-            foreach (var routeKey in NavigationRoutes.RouteKeys)
+            if (!options.SkipRoutes)
             {
-                var result = await NavigateAndInspectAsync(
-                    window,
-                    routeKey,
-                    "dark-narrow",
-                    options).ConfigureAwait(true);
+                // Narrow-window reflow: every page must survive the smallest
+                // supported width without throwing during re-layout.
+                UiTestHooks.ResizeWindow(window, 640, 720);
+                await SettleAsync().ConfigureAwait(true);
+                foreach (var routeKey in NavigationRoutes.RouteKeys)
+                {
+                    var result = await NavigateAndInspectAsync(
+                        window,
+                        routeKey,
+                        "dark-narrow",
+                        options).ConfigureAwait(true);
+                    results.Add(result);
+                    await log.WriteLineAsync(
+                        JsonSerializer.Serialize(result)).ConfigureAwait(true);
+                    await log.FlushAsync().ConfigureAwait(true);
+                }
+                UiTestHooks.ResizeWindow(window, 1280, 820);
+            }
+
+            // The Settings window is not a route, so it gets its own pass.
+            foreach (var result in await InspectSettingsAsync(options).ConfigureAwait(true))
+            {
                 results.Add(result);
                 await log.WriteLineAsync(
                     JsonSerializer.Serialize(result)).ConfigureAwait(true);
                 await log.FlushAsync().ConfigureAwait(true);
             }
-            UiTestHooks.ResizeWindow(window, 1280, 820);
         }
         catch (Exception exception)
         {
@@ -251,7 +284,7 @@ internal static class UiSmokeHarness
                 await Task.Delay(450).ConfigureAwait(true);
             }
             screenshot = await TryCaptureAsync(
-                window,
+                window.Content,
                 Path.Combine(
                     options.ReportDirectory,
                     $"{themeName}--{routeKey.Replace(':', '_')}.png")).ConfigureAwait(true);
@@ -266,6 +299,331 @@ internal static class UiSmokeHarness
             failure,
             screenshot,
             (DateTime.UtcNow - started).TotalMilliseconds);
+    }
+
+    /// <summary>
+    /// Opens the Settings window offscreen, checks that every tool row offers
+    /// its offline link, then opens the link dialog through the row's own
+    /// buttons and captures it. The captures are what a QR scanner is pointed
+    /// at afterwards, so they are always written.
+    /// </summary>
+    private static async Task<List<UiSmokeResult>> InspectSettingsAsync(UiSmokeOptions options)
+    {
+        var results = new List<UiSmokeResult>();
+        var started = DateTime.UtcNow;
+        SettingsWindow? settings = null;
+
+        UiSmokeResult Result(string key, string? failure, string? screenshot) => new(
+            key,
+            "default",
+            nameof(SettingsWindow),
+            settings is null ? null : nameof(SettingsWindow),
+            failure is null,
+            failure,
+            screenshot,
+            (DateTime.UtcNow - started).TotalMilliseconds);
+
+        try
+        {
+            settings = new SettingsWindow(App.Services);
+            UiTestHooks.ShowOffscreen(settings);
+
+            var downloader = App.Services.GetService<IToolDownloader>();
+            var expectedRows = App.Services.GetRequiredService<IToolManager>().GetAvailableTools().Count;
+            var root = await WaitForAsync(
+                () => settings.Content is FrameworkElement { IsLoaded: true, ActualWidth: > 0 } loaded ? loaded : null,
+                options.PageTimeout).ConfigureAwait(true);
+            if (root is null
+                || root.FindName("ConverterToolsExpander") is not Expander expander
+                || root.FindName("ToolsListView") is not ListView list)
+            {
+                results.Add(Result("settings:tools", "The Settings window did not lay out its tools section.", null));
+                return results;
+            }
+
+            expander.IsExpanded = true;
+            // Rows arrive one at a time while each installed tool reports its
+            // version, so allow for a slow probe per row.
+            var rowTimeout = options.PageTimeout + TimeSpan.FromSeconds(6 * expectedRows);
+            var rows = await WaitForAsync(
+                () => list.Items.Count >= expectedRows ? list.Items.OfType<ToolViewModel>().ToList() : null,
+                rowTimeout).ConfigureAwait(true);
+            expander.StartBringIntoView();
+            await Task.Delay(450).ConfigureAwait(true);
+            var windowShot = await TryCaptureAsync(
+                root,
+                Path.Combine(options.ReportDirectory, "settings--tools.png")).ConfigureAwait(true);
+
+            string? listFailure = null;
+            if (rows is null)
+            {
+                listFailure = $"The tools list stopped at {list.Items.Count} of {expectedRows} rows.";
+            }
+            else if (root.FindName("ImportToolFilesButton") is not Button { ActualWidth: > 0 })
+            {
+                listFailure = "The import button is not shown.";
+            }
+            else if (downloader is not null)
+            {
+                foreach (var row in rows)
+                {
+                    var source = downloader.GetOfflineSource(row.Id);
+                    if (source is not null
+                        && (row.OfflineVisibility != Visibility.Visible
+                            || !row.OfflineTip.Contains(source.Link, StringComparison.Ordinal)))
+                    {
+                        listFailure = $"The {row.Id} row does not offer its offline link.";
+                        break;
+                    }
+                }
+            }
+
+            results.Add(Result("settings:tools", listFailure, windowShot));
+            if (rows is not null && downloader is not null)
+            {
+                foreach (var toolId in OfflineDialogTools)
+                {
+                    started = DateTime.UtcNow;
+                    var (failure, screenshot) = await OpenOfflineDialogAsync(
+                        root, list, rows, downloader, toolId, options).ConfigureAwait(true);
+                    results.Add(Result("settings:offline:" + toolId, failure, screenshot));
+                }
+            }
+
+            started = DateTime.UtcNow;
+            if (root.FindName("ModelPacksExpander") is not Expander packsExpander
+                || root.FindName("ModelPacksListView") is not ListView packList)
+            {
+                results.Add(Result("settings:model-packs", "The Settings window has no model packs section.", null));
+                return results;
+            }
+
+            expander.IsExpanded = false;
+            packsExpander.IsExpanded = true;
+            packsExpander.StartBringIntoView();
+            await Task.Delay(450).ConfigureAwait(true);
+            var packsShot = await TryCaptureAsync(
+                root,
+                Path.Combine(options.ReportDirectory, "settings--model-packs.png")).ConfigureAwait(true);
+            var packRows = packList.Items.OfType<ModelPackViewModel>().ToList();
+            results.Add(Result(
+                $"settings:model-packs:{packRows.Count}",
+                packsShot is null ? "The model packs section could not be captured." : null,
+                packsShot));
+
+            // Every listed engine is installed, so each row runs its real
+            // sidecar. An older sidecar build without the source op has to end
+            // in a plain message, never a hang or a crash.
+            foreach (var row in packRows)
+            {
+                started = DateTime.UtcNow;
+                var (outcome, failure, screenshot) = await OpenModelPackDialogAsync(
+                    root, packList, row, options).ConfigureAwait(true);
+                results.Add(Result($"settings:model-pack:{row.Id}:{outcome}", failure, screenshot));
+            }
+        }
+        catch (Exception exception)
+        {
+            results.Add(Result("settings", $"{exception.GetType().FullName}: {exception.Message}", null));
+        }
+        finally
+        {
+            try
+            {
+                settings?.Close();
+            }
+            catch (Exception exception)
+            {
+                RecordUnhandled("settings-close", exception);
+            }
+        }
+
+        return results;
+    }
+
+    private static async Task<(string? Failure, string? Screenshot)> OpenOfflineDialogAsync(
+        FrameworkElement root,
+        ListView list,
+        IReadOnlyList<ToolViewModel> rows,
+        IToolDownloader downloader,
+        string toolId,
+        UiSmokeOptions options)
+    {
+        var row = rows.FirstOrDefault(item => item.Id == toolId);
+        var source = downloader.GetOfflineSource(toolId);
+        if (row is null || source is null)
+            return ($"{toolId} has no row or no offline source.", null);
+
+        list.ScrollIntoView(row);
+        var container = await WaitForAsync(
+            () => list.ContainerFromItem(row) as FrameworkElement,
+            options.PageTimeout).ConfigureAwait(true);
+        if (container is null)
+            return ($"The {toolId} row was never realized.", null);
+        await SettleAsync().ConfigureAwait(true);
+
+        // A tool with its own installer is reached through its action button,
+        // which used to fail with "Unknown tool". The others use the code button.
+        var buttons = Descendants(container).OfType<Button>().ToList();
+        var button = source.CanImport
+            ? buttons.FirstOrDefault(item => AutomationProperties.GetName(item) == row.OfflineLabel)
+            : buttons.FirstOrDefault(item => item.Content is string);
+        if (button is null)
+            return ($"The {toolId} row has no button for its link.", null);
+        if (source.CanImport
+            && (ToolTipService.GetToolTip(button) as string)?.Contains(source.Link, StringComparison.Ordinal) != true)
+        {
+            return ($"The {toolId} code button does not show the link in its tooltip.", null);
+        }
+
+        if (FrameworkElementAutomationPeer.CreatePeerForElement(button)
+                ?.GetPattern(PatternInterface.Invoke) is not IInvokeProvider invoker)
+        {
+            return ($"The {toolId} button cannot be invoked.", null);
+        }
+
+        invoker.Invoke();
+        var dialog = await WaitForAsync(
+            () => VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot)
+                .Select(popup => popup.Child)
+                .OfType<ContentDialog>()
+                .FirstOrDefault(),
+            options.PageTimeout).ConfigureAwait(true);
+        if (dialog is null)
+            return ($"Invoking the {toolId} button opened no dialog.", null);
+
+        try
+        {
+            // Let the open animation finish so the capture is the settled dialog.
+            await Task.Delay(600).ConfigureAwait(true);
+            var screenshot = await TryCaptureAsync(
+                dialog,
+                Path.Combine(options.ReportDirectory, $"settings--offline-{toolId}.png")).ConfigureAwait(true);
+
+            var parts = Descendants(dialog).OfType<FrameworkElement>().ToList();
+            var linkBox = parts.OfType<TextBox>()
+                .FirstOrDefault(item => AutomationProperties.GetAutomationId(item) == "OfflineSourceLink0");
+            var code = parts.FirstOrDefault(item => AutomationProperties.GetAutomationId(item) == "OfflineSourceQr0");
+            var failure =
+                (dialog.Title as string) != row.Name ? $"The {toolId} dialog is titled '{dialog.Title}'."
+                : linkBox?.Text != source.Link ? $"The {toolId} dialog shows '{linkBox?.Text}' instead of its link."
+                : code is not { ActualWidth: >= 100, ActualHeight: >= 100 } ? $"The {toolId} dialog drew no QR code."
+                : string.IsNullOrEmpty(dialog.PrimaryButtonText) == source.CanImport
+                    ? $"The {toolId} dialog has the wrong import button state."
+                : screenshot is null ? $"The {toolId} dialog could not be captured."
+                : null;
+            return (failure, screenshot);
+        }
+        finally
+        {
+            dialog.Hide();
+            await WaitForAsync(
+                () => VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot).Count == 0 ? root : null,
+                options.PageTimeout).ConfigureAwait(true);
+        }
+    }
+
+    private static async Task<(string Outcome, string? Failure, string? Screenshot)> OpenModelPackDialogAsync(
+        FrameworkElement root,
+        ListView list,
+        ModelPackViewModel row,
+        UiSmokeOptions options)
+    {
+        list.ScrollIntoView(row);
+        var container = await WaitForAsync(
+            () => list.ContainerFromItem(row) as FrameworkElement,
+            options.PageTimeout).ConfigureAwait(true);
+        if (container is null)
+            return ("none", $"The {row.Id} row was never realized.", null);
+        await SettleAsync().ConfigureAwait(true);
+
+        var button = Descendants(container).OfType<Button>()
+            .FirstOrDefault(item => AutomationProperties.GetName(item) == row.OfflineLabel);
+        if (button is null)
+            return ("none", $"The {row.Id} row has no code button.", null);
+        if ((ToolTipService.GetToolTip(button) as string) != row.OfflineLabel)
+            return ("none", $"The {row.Id} code button has no tooltip.", null);
+        if (FrameworkElementAutomationPeer.CreatePeerForElement(button)
+                ?.GetPattern(PatternInterface.Invoke) is not IInvokeProvider invoker)
+        {
+            return ("none", $"The {row.Id} button cannot be invoked.", null);
+        }
+
+        invoker.Invoke();
+        // The row first runs the engine's source op, so allow for a cold start.
+        var dialog = await WaitForAsync(
+            () => VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot)
+                .Select(popup => popup.Child)
+                .OfType<ContentDialog>()
+                .FirstOrDefault(),
+            options.PageTimeout + TimeSpan.FromSeconds(60)).ConfigureAwait(true);
+        if (dialog is null)
+            return ("none", $"Invoking the {row.Id} button opened no dialog.", null);
+
+        try
+        {
+            await Task.Delay(600).ConfigureAwait(true);
+            var screenshot = await TryCaptureAsync(
+                dialog,
+                Path.Combine(options.ReportDirectory, $"settings--model-pack-{row.Id}.png")).ConfigureAwait(true);
+
+            if ((dialog.Title as string) != row.Name)
+            {
+                // Not the link dialog: the engine could not describe its pack.
+                var said = Descendants(dialog).OfType<TextBlock>().Select(text => text.Text)
+                    .FirstOrDefault(text => !string.IsNullOrWhiteSpace(text) && text != dialog.Title as string);
+                return ("unavailable", string.IsNullOrWhiteSpace(said) ? $"The {row.Id} message is empty." : null, screenshot);
+            }
+
+            var parts = Descendants(dialog).OfType<FrameworkElement>().ToList();
+            var linkBox = parts.OfType<TextBox>()
+                .FirstOrDefault(item => AutomationProperties.GetAutomationId(item) == "OfflineSourceLink0");
+            var code = parts.FirstOrDefault(item => AutomationProperties.GetAutomationId(item) == "OfflineSourceQr0");
+            var sha = parts.OfType<TextBlock>()
+                .FirstOrDefault(item => AutomationProperties.GetAutomationId(item) == "OfflineSourceSha0");
+            var failure =
+                linkBox?.Text?.StartsWith("https://", StringComparison.Ordinal) != true
+                    ? $"The {row.Id} dialog shows '{linkBox?.Text}' as its link."
+                : code is not { ActualWidth: >= 100, ActualHeight: >= 100 } ? $"The {row.Id} dialog drew no QR code."
+                : sha is null ? $"The {row.Id} dialog shows no checksum."
+                : string.IsNullOrEmpty(dialog.PrimaryButtonText) ? $"The {row.Id} dialog has no import button."
+                : screenshot is null ? $"The {row.Id} dialog could not be captured."
+                : null;
+            return ("links", failure, screenshot);
+        }
+        finally
+        {
+            dialog.Hide();
+            await WaitForAsync(
+                () => VisualTreeHelper.GetOpenPopupsForXamlRoot(root.XamlRoot).Count == 0 ? root : null,
+                options.PageTimeout).ConfigureAwait(true);
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(parent);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            yield return child;
+            foreach (var descendant in Descendants(child))
+                yield return descendant;
+        }
+    }
+
+    private static async Task<T?> WaitForAsync<T>(Func<T?> probe, TimeSpan timeout)
+        where T : class
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            if (probe() is { } found)
+                return found;
+            if (DateTime.UtcNow >= deadline)
+                return null;
+            await Task.Delay(25).ConfigureAwait(true);
+        }
     }
 
     private static async Task<Page?> WaitForPageAsync(
@@ -302,11 +660,11 @@ internal static class UiSmokeHarness
         }
     }
 
-    private static async Task<string?> TryCaptureAsync(MainWindow window, string path)
+    private static async Task<string?> TryCaptureAsync(UIElement? root, string path)
     {
         try
         {
-            if (window.Content is not UIElement root)
+            if (root is null)
             {
                 return null;
             }

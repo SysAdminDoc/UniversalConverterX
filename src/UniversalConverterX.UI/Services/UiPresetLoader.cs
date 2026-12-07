@@ -1,5 +1,6 @@
 using UniversalConverterX.Core.Utilities;
 using UniversalConverterX.Core.Security;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Services;
 
@@ -85,10 +86,7 @@ public sealed record UiPreset(
 /// </summary>
 public static class UiPresetLoader
 {
-    public static string UserPresetDirectory => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "UniversalConverterX",
-        "presets");
+    public static string UserPresetDirectory => UcxDataPaths.Combine("presets");
 
     public static IReadOnlyList<string> ResolvePresetDirs()
     {
@@ -118,7 +116,7 @@ public static class UiPresetLoader
         {
             var cand = Path.Combine(dir.FullName, "presets");
             if (Directory.Exists(cand) && !dirs.Contains(cand)) dirs.Add(cand);
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
         return dirs;

@@ -109,10 +109,7 @@ public sealed class UpdateCheckService : IUpdateCheckService
         _options = options.Value;
         _toolManager = toolManager;
         _queueStore = queueStore;
-        _cachePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "update-cache.json");
+        _cachePath = UcxDataPaths.Combine("update-cache.json");
 
         _tools =
         [

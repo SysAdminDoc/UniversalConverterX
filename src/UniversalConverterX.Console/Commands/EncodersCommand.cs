@@ -4,6 +4,7 @@ using Spectre.Console.Cli;
 using UniversalConverterX.Console.Configuration;
 using UniversalConverterX.Core.Converters;
 using UniversalConverterX.Core.Services;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Console.Commands;
 
@@ -56,20 +57,5 @@ public class EncodersCommand : Command<EncodersCommand.Settings>
         return 0;
     }
 
-    private static string GetDefaultToolsPath()
-    {
-        var locations = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "tools"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UniversalConverterX", "tools"),
-        };
-
-        foreach (var location in locations)
-        {
-            if (Directory.Exists(location))
-                return location;
-        }
-
-        return locations[0];
-    }
+    private static string GetDefaultToolsPath() => ConverterXOptions.DefaultToolsPath();
 }

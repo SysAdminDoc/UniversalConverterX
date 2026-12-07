@@ -553,9 +553,7 @@ public sealed partial class AiSubtitlePage : Page
             Path.Combine(toolsBasePath, "bin", executable),
             Path.Combine(toolsBasePath, executable),
             Path.Combine(AppContext.BaseDirectory, "tools", "bin", executable),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX", "tools", "bin", executable),
+            UcxDataPaths.Combine("tools", "bin", executable),
         };
         foreach (var candidate in directCandidates)
         {

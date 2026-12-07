@@ -1,3 +1,4 @@
+using UniversalConverterX.Core.Configuration;
 namespace UniversalConverterX.Core.Utilities;
 
 /// <summary>
@@ -55,9 +56,7 @@ public static class PresetPortability
                 $"Validation failed: {string.Join("; ", validation.Errors)}");
         }
 
-        var dir = targetDir ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX", "presets");
+        var dir = targetDir ?? UcxDataPaths.Combine("presets");
 
         Directory.CreateDirectory(dir);
 

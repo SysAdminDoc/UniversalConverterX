@@ -1,3 +1,5 @@
+using UniversalConverterX.Core.Configuration;
+
 namespace UniversalConverterX.Core.Utilities;
 
 /// <summary>
@@ -80,10 +82,22 @@ public static class SidecarCatalog
             .ToList();
     }
 
+    /// <param name="startDirectory">Folder the walk up starts from; the app folder by default.</param>
+    /// <param name="localAppDataDirectory">
+    /// Profile folder holding the downloaded tools; the app's data folder when null,
+    /// none when empty.
+    /// </param>
+    /// <param name="portableHome">
+    /// Folder of a portable copy; the walk up stops there so a portable app only
+    /// runs tools from inside its own folder. Defaults to this process's portable
+    /// folder when <paramref name="startDirectory"/> is not given.
+    /// </param>
     public static IReadOnlyList<string> ResolveToolRoots(
         string? startDirectory = null,
-        string? localAppDataDirectory = null)
+        string? localAppDataDirectory = null,
+        string? portableHome = null)
     {
+        var stopAt = portableHome ?? (startDirectory is null ? UcxDataPaths.Current.PortableHome : null);
         var roots = new List<string>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var directory = new DirectoryInfo(startDirectory ?? AppContext.BaseDirectory);
@@ -91,16 +105,16 @@ public static class SidecarCatalog
         {
             var candidate = Path.Combine(directory.FullName, "tools");
             if (seen.Add(candidate)) roots.Add(candidate);
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory, stopAt);
         }
 
-        var localBase = localAppDataDirectory
-            ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        if (!string.IsNullOrWhiteSpace(localBase))
-        {
-            var localTools = Path.Combine(localBase, "UniversalConverterX", "tools");
-            if (seen.Add(localTools)) roots.Add(localTools);
-        }
+        var localTools = localAppDataDirectory is null
+            ? UcxDataPaths.Combine("tools")
+            : string.IsNullOrWhiteSpace(localAppDataDirectory)
+                ? null
+                : Path.Combine(localAppDataDirectory, UcxDataPaths.AppFolderName, "tools");
+        if (localTools is not null && seen.Add(localTools))
+            roots.Add(localTools);
 
         return roots;
     }

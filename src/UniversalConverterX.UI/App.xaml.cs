@@ -53,10 +53,7 @@ public partial class App : Application
 
         services.AddSingleton<IConversionOrchestrator, ConversionOrchestrator>();
         services.AddSingleton<IBatchQueueStore>(_ => new JsonBatchQueueStore(
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX",
-                "queues")));
+            UcxDataPaths.Combine("queues")));
         services.AddSingleton<IAppJobCoordinator, AppJobCoordinator>();
         services.AddSingleton<IToolDownloader>(sp => new ToolDownloader(
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ConverterXOptions>>(),
@@ -323,7 +320,9 @@ public partial class App : Application
 
     private static void RegisterNotificationActivation()
     {
-        if (_notificationsRegistered)
+        // Registering an unpackaged app for notifications writes its COM server
+        // and app ID into the registry, which a portable copy must not do.
+        if (_notificationsRegistered || UcxDataPaths.IsPortable)
             return;
         try
         {
@@ -350,7 +349,8 @@ public partial class App : Application
     {
         try
         {
-            if (!Windows.UI.StartScreen.JumpList.IsSupported())
+            // Windows keeps jump lists in the user profile, outside a portable copy.
+            if (UcxDataPaths.IsPortable || !Windows.UI.StartScreen.JumpList.IsSupported())
                 return;
 
             var list = await Windows.UI.StartScreen.JumpList.LoadCurrentAsync();
@@ -447,32 +447,13 @@ public partial class App : Application
         return true;
     }
 
-    private static string GetDefaultToolsPath()
-    {
-        var locations = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "tools"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX", "tools"),
-        };
-
-        foreach (var loc in locations)
-        {
-            if (Directory.Exists(loc))
-                return loc;
-        }
-
-        return locations[0];
-    }
+    private static string GetDefaultToolsPath() => ConverterXOptions.DefaultToolsPath();
 
     private static void LogUnhandledException(Exception? exception)
     {
         try
         {
-            var logDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX",
-                "logs");
+            var logDirectory = UcxDataPaths.Combine("logs");
             Directory.CreateDirectory(logDirectory);
 
             var log = Path.Combine(logDirectory, "ucx_crash.log");

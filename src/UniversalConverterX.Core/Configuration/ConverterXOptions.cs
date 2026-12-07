@@ -35,9 +35,7 @@ public class ConverterXOptions
     /// </remarks>
     public const int CurrentSchemaVersion = 4;
 
-    private static readonly string SettingsFilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "UniversalConverterX", "settings.json");
+    private static readonly string SettingsFilePath = UcxDataPaths.Combine("settings.json");
 
     /// <summary>
     /// On-disk schema version this options instance was loaded from / will
@@ -50,7 +48,7 @@ public class ConverterXOptions
     /// <summary>
     /// Base path where CLI tools are stored
     /// </summary>
-    public string ToolsBasePath { get; set; } = GetDefaultToolsPath();
+    public string ToolsBasePath { get; set; } = DefaultToolsPath();
 
     /// <summary>
     /// Search PATH and common install locations for converter tools when they are not bundled locally
@@ -377,7 +375,10 @@ public class ConverterXOptions
         try
         {
             var json = File.ReadAllText(SettingsFilePath);
-            return LoadFromJson(json, persistMigrated: true);
+            var loaded = LoadFromJson(json, persistMigrated: true);
+            if (UcxDataPaths.Current.PortableHome is { } portableHome)
+                loaded.ResetPortableFolders(portableHome);
+            return loaded;
         }
         catch
         {
@@ -497,26 +498,84 @@ public class ConverterXOptions
         return merged.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
-    private static string GetDefaultToolsPath()
-    {
-        // Check common locations
-        var locations = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "tools"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "UniversalConverterX", "tools"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                "UniversalConverterX", "tools")
-        };
+    /// <summary>
+    /// The tools folder to use when settings don't name one. The app and the
+    /// <c>ucx</c> command share it.
+    /// </summary>
+    public static string DefaultToolsPath() => DefaultToolsPath(AppContext.BaseDirectory);
 
-        foreach (var loc in locations)
+    /// <summary>
+    /// Looks beside the program, then beside the app when the program is the
+    /// <c>ucx</c> command in the release's <c>cli</c> folder, then the data
+    /// folder, then a Program Files install. Falls back to the data folder.
+    /// </summary>
+    /// <param name="baseDirectory">The folder the running program lives in.</param>
+    internal static string DefaultToolsPath(string baseDirectory)
+    {
+        var dataTools = UcxDataPaths.Combine("tools");
+        var locations = new List<string> { Path.Combine(baseDirectory, "tools") };
+        var programDirectory = new DirectoryInfo(Path.TrimEndingDirectorySeparator(baseDirectory));
+        if (string.Equals(programDirectory.Name, "cli", StringComparison.OrdinalIgnoreCase)
+            && programDirectory.Parent is { } appDirectory)
         {
-            if (Directory.Exists(loc))
-                return loc;
+            locations.Add(Path.Combine(appDirectory.FullName, "tools"));
         }
 
-        // Return user-local option as default
-        return locations[1];
+        locations.Add(dataTools);
+        locations.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            "UniversalConverterX", "tools"));
+
+        return locations.FirstOrDefault(Directory.Exists) ?? dataTools;
+    }
+
+    /// <summary>
+    /// Settings store full paths, so a portable copy opened from a new drive
+    /// letter points at folders that are gone, and a copied folder points at
+    /// the original copy's folders. Puts the tools and temp folders back to
+    /// their defaults in both cases. Any other existing folder is kept, since
+    /// the user chose it.
+    /// </summary>
+    /// <param name="portableHome">The running copy's portable folder.</param>
+    /// <returns>True when a folder was reset.</returns>
+    internal bool ResetPortableFolders(string portableHome)
+    {
+        var reset = false;
+        if (BelongsElsewhere(ToolsBasePath, portableHome))
+        {
+            ToolsBasePath = DefaultToolsPath();
+            reset = true;
+        }
+
+        if (BelongsElsewhere(TempDirectory, portableHome))
+        {
+            TempDirectory = Path.GetTempPath();
+            reset = true;
+        }
+
+        return reset;
+    }
+
+    private static bool BelongsElsewhere(string? folder, string portableHome)
+    {
+        if (string.IsNullOrWhiteSpace(folder))
+            return false;
+        if (!Directory.Exists(folder))
+            return true;
+
+        for (var directory = new DirectoryInfo(Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)));
+             directory is not null;
+             directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, UcxDataPaths.PortableMarkerName)))
+            {
+                return !string.Equals(
+                    Path.TrimEndingDirectorySeparator(directory.FullName),
+                    Path.TrimEndingDirectorySeparator(Path.GetFullPath(portableHome)),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return false;
     }
 
     #endregion

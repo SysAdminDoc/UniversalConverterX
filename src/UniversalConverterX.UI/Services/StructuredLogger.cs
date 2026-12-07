@@ -87,9 +87,7 @@ public sealed class StructuredLogger : IStructuredLogger
     public StructuredLogger(IOptions<ConverterXOptions> options)
     {
         _options = options.Value;
-        var root = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX");
+        var root = UcxDataPaths.Root;
         LogDirectory = Path.Combine(root, "logs");
         CrashDirectory = Path.Combine(root, "crashes");
 

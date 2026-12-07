@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Services;
 
@@ -131,10 +132,7 @@ public class SettingsService : ISettingsService
         // WatchFolderService; the prior Roaming location meant settings, history,
         // and watches all lived in different folders, which broke "import the
         // %LocalAppData%/UniversalConverterX folder to migrate" support.
-        _settingsPath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "settings.json");
+        _settingsPath = UcxDataPaths.Combine("settings.json");
 
         _settings = LoadSettings();
     }

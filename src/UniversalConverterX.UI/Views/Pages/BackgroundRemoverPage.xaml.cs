@@ -60,6 +60,7 @@ public sealed partial class BackgroundRemoverPage : Page
             _modelReady = false;
             ModelStatus.Text = AppLocalizer.Get("Background-removal engine is not built.");
             DownloadModelButton.IsEnabled = false;
+            GetModelOfflineButton.IsEnabled = false;
             UpdateUi();
             return;
         }
@@ -122,6 +123,35 @@ public sealed partial class BackgroundRemoverPage : Page
             _modelBusy = false;
             await RefreshModelStatusAsync();
         }
+    }
+
+    private async void GetModelOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_modelBusy || _runner.Locate("alphacut") is null)
+            return;
+
+        _modelBusy = true;
+        DownloadModelButton.IsEnabled = false;
+        GetModelOfflineButton.IsEnabled = false;
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec("alphacut"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => ModelStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _modelBusy = false;
+            GetModelOfflineButton.IsEnabled = true;
+        }
+
+        await RefreshModelStatusAsync();
+        if (status is not null)
+            ModelStatus.Text = status;
     }
 
     private void DropZone_DragOver(object sender, DragEventArgs e)

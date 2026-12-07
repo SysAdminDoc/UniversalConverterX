@@ -170,10 +170,7 @@ public partial class SettingsViewModel : ObservableObject
 
     private static string GetDefaultToolsPath()
     {
-        return Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "tools");
+        return UcxDataPaths.Combine("tools");
     }
 }
 

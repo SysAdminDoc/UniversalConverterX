@@ -53,6 +53,23 @@ public sealed class SidecarCatalogTests : IDisposable
             .Should().Be(executable);
     }
 
+    [Fact]
+    public void ResolveToolRoots_PortableCopyNeverLooksAboveItsOwnFolder()
+    {
+        var app = Path.Combine(_root, "usb", "UniversalConverterX");
+        var cli = Path.Combine(app, "cli");
+        var local = Path.Combine(_root, "local");
+
+        var installed = SidecarCatalog.ResolveToolRoots(cli, local);
+        var portable = SidecarCatalog.ResolveToolRoots(cli, local, portableHome: app + Path.DirectorySeparatorChar);
+
+        installed.Should().Contain(Path.Combine(_root, "usb", "tools"));
+        portable.Should().Equal(
+            Path.Combine(cli, "tools"),
+            Path.Combine(app, "tools"),
+            Path.Combine(local, "UniversalConverterX", "tools"));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);

@@ -70,6 +70,9 @@ def model_root(args: argparse.Namespace) -> Path:
     shared = os.environ.get("UCX_MODEL_DIR")
     if shared:
         return (Path(shared) / "videotag").resolve()
+    data = os.environ.get("UCX_DATA_DIR")
+    if data:
+        return (Path(data) / "models" / "videotag").resolve()
     local = os.environ.get("LOCALAPPDATA")
     if local:
         return (Path(local) / "UniversalConverterX" / "models" / "videotag").resolve()

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI;
 
@@ -16,6 +17,7 @@ public static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        UcxDataPaths.ApplyToProcess();
         WinRT.ComWrappersSupport.InitializeComWrappers();
 
         var activationArguments = AppInstance.GetCurrent().GetActivatedEventArgs();

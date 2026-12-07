@@ -210,6 +210,7 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _seedVr2ModelReady = false;
             DownloadSeedVr2ModelButton.IsEnabled = false;
+            GetSeedVr2ModelOfflineButton.IsEnabled = false;
             SeedVr2ModelStatus.Text = AppLocalizer.Get("SeedVR2 sidecar is not installed in this build.");
             UpdateUi();
             return;
@@ -218,6 +219,7 @@ public sealed partial class VideoEnhancerPage : Page
         _seedVr2ActionRunning = true;
         _seedVr2ModelReady = false;
         DownloadSeedVr2ModelButton.IsEnabled = false;
+        GetSeedVr2ModelOfflineButton.IsEnabled = false;
         SeedVr2ModelStatus.Text = AppLocalizer.Get("Checking local model pack...");
         UpdateUi();
         try
@@ -238,8 +240,37 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _seedVr2ActionRunning = false;
             DownloadSeedVr2ModelButton.IsEnabled = _runner.Locate("seedvr2") is not null;
+            GetSeedVr2ModelOfflineButton.IsEnabled = DownloadSeedVr2ModelButton.IsEnabled;
             UpdateUi();
         }
+    }
+
+    private async void GetSeedVr2ModelOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_seedVr2ActionRunning || _runner.Locate("seedvr2") is null) return;
+
+        _seedVr2ActionRunning = true;
+        DownloadSeedVr2ModelButton.IsEnabled = false;
+        GetSeedVr2ModelOfflineButton.IsEnabled = false;
+        UpdateUi();
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec("seedvr2"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => SeedVr2ModelStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _seedVr2ActionRunning = false;
+        }
+
+        await RefreshSeedVr2ModelStatusAsync();
+        if (status is not null)
+            SeedVr2ModelStatus.Text = status;
     }
 
     private async void DownloadSeedVr2Model_Click(object sender, RoutedEventArgs e)
@@ -260,6 +291,7 @@ public sealed partial class VideoEnhancerPage : Page
         _seedVr2ActionRunning = true;
         _seedVr2ModelReady = false;
         DownloadSeedVr2ModelButton.IsEnabled = false;
+        GetSeedVr2ModelOfflineButton.IsEnabled = false;
         SeedVr2ModelStatus.Text = AppLocalizer.Get("Downloading pinned SeedVR2 pack...");
         UpdateUi();
         try
@@ -284,6 +316,7 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _seedVr2ActionRunning = false;
             DownloadSeedVr2ModelButton.IsEnabled = true;
+            GetSeedVr2ModelOfflineButton.IsEnabled = true;
             UpdateUi();
         }
     }
@@ -295,6 +328,7 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _anime4KReady = false;
             DownloadAnime4KShadersButton.IsEnabled = false;
+            GetAnime4KShadersOfflineButton.IsEnabled = false;
             Anime4KStatus.Text = AppLocalizer.Get("Anime4K sidecar is not installed in this build.");
             UpdateUi();
             return;
@@ -303,6 +337,7 @@ public sealed partial class VideoEnhancerPage : Page
         _anime4KActionRunning = true;
         _anime4KReady = false;
         DownloadAnime4KShadersButton.IsEnabled = false;
+        GetAnime4KShadersOfflineButton.IsEnabled = false;
         Anime4KStatus.Text = AppLocalizer.Get("Checking mpv and local shader pack...");
         UpdateUi();
         try
@@ -321,8 +356,37 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _anime4KActionRunning = false;
             DownloadAnime4KShadersButton.IsEnabled = _runner.Locate("anime-upscale") is not null;
+            GetAnime4KShadersOfflineButton.IsEnabled = DownloadAnime4KShadersButton.IsEnabled;
             UpdateUi();
         }
+    }
+
+    private async void GetAnime4KShadersOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (_anime4KActionRunning || _runner.Locate("anime-upscale") is null) return;
+
+        _anime4KActionRunning = true;
+        DownloadAnime4KShadersButton.IsEnabled = false;
+        GetAnime4KShadersOfflineButton.IsEnabled = false;
+        UpdateUi();
+        string? status;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(
+                XamlRoot,
+                _runner,
+                ModelPackCatalog.Spec("anime4k"),
+                ModelPackOffline.ImportProgress(DispatcherQueue, text => Anime4KStatus.Text = text));
+            status = ModelPackOffline.StatusText(result);
+        }
+        finally
+        {
+            _anime4KActionRunning = false;
+        }
+
+        await RefreshAnime4KStatusAsync();
+        if (status is not null)
+            Anime4KStatus.Text = status;
     }
 
     private async void DownloadAnime4KShaders_Click(object sender, RoutedEventArgs e)
@@ -343,6 +407,7 @@ public sealed partial class VideoEnhancerPage : Page
         _anime4KActionRunning = true;
         _anime4KReady = false;
         DownloadAnime4KShadersButton.IsEnabled = false;
+        GetAnime4KShadersOfflineButton.IsEnabled = false;
         Anime4KStatus.Text = AppLocalizer.Get("Downloading pinned Anime4K shaders...");
         UpdateUi();
         try
@@ -366,6 +431,7 @@ public sealed partial class VideoEnhancerPage : Page
         {
             _anime4KActionRunning = false;
             DownloadAnime4KShadersButton.IsEnabled = true;
+            GetAnime4KShadersOfflineButton.IsEnabled = true;
         }
         await RefreshAnime4KStatusAsync();
     }

@@ -53,6 +53,9 @@ def _runtime_root() -> Path:
     configured = os.environ.get("UCX_GAINMAP_RUNTIME")
     if configured:
         return Path(configured).expanduser().resolve()
+    data = os.environ.get("UCX_DATA_DIR")
+    if data:
+        return Path(data) / "tools" / "gainmap-runtime"
     local = os.environ.get("LOCALAPPDATA")
     base = Path(local) if local else Path.home() / ".local" / "share"
     return base / "UniversalConverterX" / "tools" / "gainmap-runtime"

@@ -1,4 +1,5 @@
 using UniversalConverterX.Core.Utilities;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Console.Presets;
 
@@ -51,9 +52,7 @@ public static class PresetLoader
     {
         var dirs = new List<string>();
 
-        var local = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX", "presets");
+        var local = UcxDataPaths.Combine("presets");
         if (Directory.Exists(local)) dirs.Add(local);
 
         var prog = Path.Combine(
@@ -72,7 +71,7 @@ public static class PresetLoader
             var cand = Path.Combine(dir.FullName, "presets");
             if (Directory.Exists(cand) && !dirs.Contains(cand))
                 dirs.Add(cand);
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
         return dirs;
     }

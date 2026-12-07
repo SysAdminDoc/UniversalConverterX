@@ -5,6 +5,7 @@ using Microsoft.Windows.AI.Video;
 using UniversalConverterX.Core.Interfaces;
 using UniversalConverterX.Core.Services;
 using UniversalConverterX.Core.Utilities;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Services;
 
@@ -185,13 +186,10 @@ public sealed class SidecarHealthService : ISidecarHealthService
         while (directory is not null)
         {
             candidates.Add(Path.Combine(directory.FullName, "tools", engine, "ucx.sidecar.json"));
-            directory = directory.Parent;
+            directory = UcxDataPaths.ParentWithin(directory);
         }
 
-        candidates.Add(Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "tools",
+        candidates.Add(UcxDataPaths.Combine("tools",
             engine,
             "ucx.sidecar.json"));
 
@@ -567,7 +565,7 @@ public sealed class SidecarHealthService : ISidecarHealthService
             SidecarNaming.ExecutableName(engine),
             "Missing",
             $"UCX could not locate the frozen {engine} sidecar.",
-            $"Build it with `pwsh tools/{engine}/build.ps1` or place {SidecarNaming.ExecutableName(engine)} under %LocalAppData%/UniversalConverterX/tools/{engine}/.",
+            $"Build it with `pwsh tools/{engine}/build.ps1` or place {SidecarNaming.ExecutableName(engine)} under {UcxDataPaths.Combine("tools", engine)}.",
             null,
             null);
 
@@ -601,13 +599,10 @@ public sealed class SidecarHealthService : ISidecarHealthService
                 dirs.Add(Path.Combine(tools, "_models"));
                 break;
             }
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
-        var localTools = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "tools");
+        var localTools = UcxDataPaths.Combine("tools");
         dirs.Add(Path.Combine(localTools, engine, "models"));
         dirs.Add(Path.Combine(localTools, "_models"));
 
@@ -671,10 +666,7 @@ public sealed class SidecarHealthService : ISidecarHealthService
             ? executable + ".exe"
             : executable;
         var toolsDir = Path.GetDirectoryName(engineDir);
-        var localTools = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX",
-            "tools");
+        var localTools = UcxDataPaths.Combine("tools");
         var localEngine = Path.Combine(localTools, engine);
         var localRuntime = Path.Combine(localTools, engine + "-runtime");
         var directories = new[]

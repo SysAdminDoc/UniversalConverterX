@@ -41,6 +41,10 @@ _RING_SIZE = 500
 
 
 def _log_dir() -> Path:
+    # The app hands over its data folder, which is next to the app in portable mode.
+    data = os.environ.get("UCX_DATA_DIR")
+    if data:
+        return Path(data) / "logs"
     base = os.environ.get("LOCALAPPDATA", "")
     if not base:
         base = str(Path.home() / "AppData" / "Local")

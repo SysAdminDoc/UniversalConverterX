@@ -13,6 +13,7 @@ using UniversalConverterX.UI.Services;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Views.Pages;
 
@@ -453,7 +454,7 @@ public sealed partial class FormatInspectorPage : Page
         {
             candidates.Add(Path.Combine(dir.FullName, "tools", "bin", "ffprobe.exe"));
             candidates.Add(Path.Combine(dir.FullName, "tools", "_bin", "ffprobe.exe"));
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
         var pathDirs = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];

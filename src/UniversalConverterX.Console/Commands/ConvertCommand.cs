@@ -609,22 +609,7 @@ public class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         return files;
     }
 
-    private static string GetDefaultToolsPath()
-    {
-        var locations = new[]
-        {
-            Path.Combine(AppContext.BaseDirectory, "tools"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "UniversalConverterX", "tools"),
-        };
-
-        foreach (var loc in locations)
-        {
-            if (Directory.Exists(loc))
-                return loc;
-        }
-
-        return locations[0];
-    }
+    private static string GetDefaultToolsPath() => ConverterXOptions.DefaultToolsPath();
 
     private static string FormatSize(long bytes)
     {

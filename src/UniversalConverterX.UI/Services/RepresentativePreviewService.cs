@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using UniversalConverterX.Core.Utilities;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Services;
 
@@ -345,9 +346,7 @@ public sealed class RepresentativePreviewService : IRepresentativePreviewService
         catch { return false; }
     }
 
-    private static string ResolveCacheDirectory() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "UniversalConverterX", "preview-cache");
+    private static string ResolveCacheDirectory() => UcxDataPaths.Combine("preview-cache");
 
     private static string? LocateFfprobe()
     {
@@ -356,7 +355,7 @@ public sealed class RepresentativePreviewService : IRepresentativePreviewService
         while (baseDirectory is not null)
         {
             roots.Add(baseDirectory.FullName);
-            baseDirectory = baseDirectory.Parent;
+            baseDirectory = UcxDataPaths.ParentWithin(baseDirectory);
         }
 
         foreach (var root in roots)

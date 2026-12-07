@@ -73,7 +73,8 @@ def find_facerestore_command() -> list[str] | None:
             return [str(path)]
 
     here = runtime_dir()
-    local_app = Path(os.environ.get("LOCALAPPDATA") or "") / "UniversalConverterX" / "tools"
+    data = os.environ.get("UCX_DATA_DIR")
+    local_app = (Path(data) if data else Path(os.environ.get("LOCALAPPDATA") or "") / "UniversalConverterX") / "tools"
     for exe in [
         here.parent / "facerestore" / "facerestore.exe",
         here / "facerestore.exe",

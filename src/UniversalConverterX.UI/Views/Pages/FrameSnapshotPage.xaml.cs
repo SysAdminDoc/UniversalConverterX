@@ -10,6 +10,7 @@ using UniversalConverterX.UI.Services;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Views.Pages;
 
@@ -703,7 +704,7 @@ public sealed partial class FrameSnapshotPage : Page
         {
             candidates.Add(Path.Combine(dir.FullName, "tools", "bin", executableName));
             candidates.Add(Path.Combine(dir.FullName, "tools", "_bin", executableName));
-            dir = dir.Parent;
+            dir = UcxDataPaths.ParentWithin(dir);
         }
 
         var path = Environment.GetEnvironmentVariable("PATH");

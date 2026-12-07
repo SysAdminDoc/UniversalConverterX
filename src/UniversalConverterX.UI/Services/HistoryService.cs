@@ -169,9 +169,7 @@ public sealed class HistoryService : IHistoryService, IDisposable
             ? configured.HistoryRetentionDays
             : 0;
 
-        var directory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "UniversalConverterX");
+        var directory = UcxDataPaths.Root;
         _store = new HistoryStore(
             Path.Combine(directory, "history.db"),
             retentionMaxRows,

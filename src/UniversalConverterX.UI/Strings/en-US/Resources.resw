@@ -948,6 +948,9 @@
   <data name="BackgroundRemoverPage_DownloadModelButton.Content" xml:space="preserve">
     <value>Download verified model (168 MB)</value>
   </data>
+  <data name="BackgroundRemoverPage_GetModelOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
+  </data>
   <data name="BackgroundRemoverPage_InvertMaskToggle.Header" xml:space="preserve">
     <value>Invert mask (keep background)</value>
   </data>
@@ -1206,6 +1209,9 @@
   <data name="Code_000E5506EEB9E750D4A1" xml:space="preserve">
     <value>DDColor temporal model not downloaded. The Apache-2.0 ONNX pack is ~113 MB.</value>
   </data>
+  <data name="Code_002C95411A310E05F96B" xml:space="preserve">
+    <value>Import failed: {0}</value>
+  </data>
   <data name="Code_0072F9B01AEBEDAE7020" xml:space="preserve">
     <value>Ready to reframe {0} clip(s). {1}</value>
   </data>
@@ -1247,6 +1253,9 @@
   </data>
   <data name="Code_037545D11B377A7F2ABA" xml:space="preserve">
     <value>Native signature detection and FFprobe stream analysis are available. FFprobe: {0}</value>
+  </data>
+  <data name="Code_043431EB438AF3CFEF2A" xml:space="preserve">
+    <value>Open this page on a device with a connection and download the {0} file for Windows. Copy it to this PC, then choose Import file.</value>
   </data>
   <data name="Code_045217ED80EED6AB0AF7" xml:space="preserve">
     <value>Add video files to start a transcription queue.</value>
@@ -1317,6 +1326,9 @@
   <data name="Code_0B26775E454BEFE1F2B5" xml:space="preserve">
     <value>Done -- {0} caption source(s) -&gt; .{1}.</value>
   </data>
+  <data name="Code_0C18EA0D7286AA0F246F" xml:space="preserve">
+    <value>U2Net Human Seg (video)</value>
+  </data>
   <data name="Code_0C3C14DB48F02D77C32F" xml:space="preserve">
     <value>Exporting edited preview...</value>
   </data>
@@ -1386,6 +1398,9 @@
   <data name="Code_12F66AFDE2063EFC11DA" xml:space="preserve">
     <value>Applied the recommended {0} output profile.</value>
   </data>
+  <data name="Code_135354C7291A042657AC" xml:space="preserve">
+    <value>Open this link on a device with a connection, or scan the code with a phone. Copy the file to this PC, then choose Import file.</value>
+  </data>
   <data name="Code_1385B5EBAEF4E9F6583B" xml:space="preserve">
     <value>Export failed: {0}</value>
   </data>
@@ -1412,6 +1427,9 @@
   </data>
   <data name="Code_1555429E870A6EFA0E15" xml:space="preserve">
     <value>Smart compression unavailable — {0}. {1}</value>
+  </data>
+  <data name="Code_165112E7FEAE50CE2F5A" xml:space="preserve">
+    <value>Download link for {0}</value>
   </data>
   <data name="Code_16ED9ABCDFD42A0C13DD" xml:space="preserve">
     <value>Drop into GIF queue</value>
@@ -1482,6 +1500,9 @@
   <data name="Code_1CDD1463C4D0F062EB7E" xml:space="preserve">
     <value>Blu-ray burn completed; BDMV retained at {0}.</value>
   </data>
+  <data name="Code_1D1AF78CF214A1520FBD" xml:space="preserve">
+    <value>Tool importing is not available. Please install tools manually.</value>
+  </data>
   <data name="Code_1D8AC6D8A4F148EA0020" xml:space="preserve">
     <value>Could not create the analysis cache: {0}</value>
   </data>
@@ -1506,6 +1527,9 @@
   <data name="Code_1EA442A134B2A184BD5D" xml:space="preserve">
     <value>No</value>
   </data>
+  <data name="Code_1F6759EB0813660D9345" xml:space="preserve">
+    <value>Couldn't open the log folder. Check {0}.</value>
+  </data>
   <data name="Code_1F703BD02A5B856967CC" xml:space="preserve">
     <value>Inspect for matching presets</value>
   </data>
@@ -1524,8 +1548,17 @@
   <data name="Code_20FCDDC6D0BB307EDA1F" xml:space="preserve">
     <value>Plugin trust updated</value>
   </data>
+  <data name="Code_2140F3FD290904F18229" xml:space="preserve">
+    <value>Scan with a phone camera to open the link there.</value>
+  </data>
   <data name="Code_21941C5171D71D24B238" xml:space="preserve">
     <value>Unpacked to {0}</value>
+  </data>
+  <data name="Code_2194340E961AB3BD8B31" xml:space="preserve">
+    <value>Import finished</value>
+  </data>
+  <data name="Code_21BB862D8EA675CCF356" xml:space="preserve">
+    <value>Could not open</value>
   </data>
   <data name="Code_21CA73AA725638B8E9E3" xml:space="preserve">
     <value>{0} · {1} · {2}</value>
@@ -1544,6 +1577,9 @@
   </data>
   <data name="Code_234526BACAE885D8FDFF" xml:space="preserve">
     <value>{0} model(s) discovered.</value>
+  </data>
+  <data name="Code_23B7B010FBC5CF91856B" xml:space="preserve">
+    <value>Video enhancement</value>
   </data>
   <data name="Code_242019F21AB4274761FD" xml:space="preserve">
     <value>Parakeet sidecar is not installed in this build.</value>
@@ -1638,6 +1674,9 @@
   <data name="Code_2C052631C3EADFC8760A" xml:space="preserve">
     <value>{0} recordings completed, {1} failed.</value>
   </data>
+  <data name="Code_2C874F94C745AD3F89B5" xml:space="preserve">
+    <value>This build cannot list the download links for this model. Update the app, or download the model on a PC with a connection.</value>
+  </data>
   <data name="Code_2C8E3E1D6E5D2F3042B3" xml:space="preserve">
     <value>Done — {0} rendered, {1} failed.</value>
   </data>
@@ -1647,8 +1686,14 @@
   <data name="Code_2CD21B02646BEBB31FE5" xml:space="preserve">
     <value>{0} file</value>
   </data>
+  <data name="Code_2CFF9BAABF56CA002610" xml:space="preserve">
+    <value>Import</value>
+  </data>
   <data name="Code_2D678E00FC1F68E6AA3A" xml:space="preserve">
     <value>Drop documents here</value>
+  </data>
+  <data name="Code_2DAF3593CAF5B937CF12" xml:space="preserve">
+    <value>Portable mode</value>
   </data>
   <data name="Code_2DD116494AC3F64FD21E" xml:space="preserve">
     <value>Added {0} files from {1} (capped at {2}).</value>
@@ -1679,6 +1724,9 @@
   </data>
   <data name="Code_2FDB97261F9A0629616F" xml:space="preserve">
     <value>Those items were already queued or could not be read.</value>
+  </data>
+  <data name="Code_30083E43816A8DD3BB99" xml:space="preserve">
+    <value>Tool import</value>
   </data>
   <data name="Code_30151D2202E4FA18E99E" xml:space="preserve">
     <value>(unavailable: {0})</value>
@@ -1755,8 +1803,14 @@
   <data name="Code_367DBA4432F927710FF4" xml:space="preserve">
     <value>Cancelled {0} file(s)</value>
   </data>
+  <data name="Code_368AF3B05677A1364068" xml:space="preserve">
+    <value>{0}: installed {1}. The app has no checksum for this tool. The file's SHA-256 is {2}.</value>
+  </data>
   <data name="Code_36C2B4DB26DCADEA334C" xml:space="preserve">
     <value>Convert / rewrap (clipforge)</value>
+  </data>
+  <data name="Code_3717165ECCF2C0243B0C" xml:space="preserve">
+    <value>Model terms: {0}</value>
   </data>
   <data name="Code_373CCD7746C067C0007E" xml:space="preserve">
     <value>Drop into compression queue</value>
@@ -1799,6 +1853,9 @@
   </data>
   <data name="Code_3BAC97F3FBC9344B015D" xml:space="preserve">
     <value>That job is not ready to retry.</value>
+  </data>
+  <data name="Code_3BC1A092E55648B8F614" xml:space="preserve">
+    <value>{0} is installed. Every file matched its pinned checksum.</value>
   </data>
   <data name="Code_3C8BB01FE576F70F6154" xml:space="preserve">
     <value>Downloading model… {0:F0}% ({1})</value>
@@ -1872,6 +1929,9 @@
   <data name="Code_41D3321F452CE7E317D8" xml:space="preserve">
     <value>Nothing to rename.</value>
   </data>
+  <data name="Code_4303014CE7C4F6B92D2E" xml:space="preserve">
+    <value>Anime4K shader pack</value>
+  </data>
   <data name="Code_43042BED69B3C6159C8F" xml:space="preserve">
     <value>No ripable titles were found. Point at a VIDEO_TS folder.</value>
   </data>
@@ -1883,6 +1943,9 @@
   </data>
   <data name="Code_4427329922B4B15CFCE4" xml:space="preserve">
     <value>Unavailable on this system — choose Real-ESRGAN, Anime4K, or SeedVR2</value>
+  </data>
+  <data name="Code_44B64EE4A5A9868CA577" xml:space="preserve">
+    <value>Restart the app to switch.</value>
   </data>
   <data name="Code_4533C9A5892AB70A6DBF" xml:space="preserve">
     <value>{0}, {1} fps, CRF {2}. Output: {3}.</value>
@@ -1959,11 +2022,17 @@
   <data name="Code_4DF84459D3CBBC0B5B89" xml:space="preserve">
     <value>archive sidecar not built. Run pwsh tools/archive/build.ps1.</value>
   </data>
+  <data name="Code_4DFE412F5171905A63F8" xml:space="preserve">
+    <value>Speech to text</value>
+  </data>
   <data name="Code_4E0D3D8516B720E59787" xml:space="preserve">
     <value>Listed {0} entries.</value>
   </data>
   <data name="Code_4E1CE76E47E23829490C" xml:space="preserve">
     <value>Saved cut to {0}.</value>
+  </data>
+  <data name="Code_4E2AD981EDB268E9E7B9" xml:space="preserve">
+    <value>SHA-256: {0}</value>
   </data>
   <data name="Code_4E351F2EFF971EC2690A" xml:space="preserve">
     <value>Shader pack installed; checking mpv...</value>
@@ -2085,6 +2154,12 @@
   <data name="Code_5910022FA213095C7B87" xml:space="preserve">
     <value>Model ready — pinned local pack found.</value>
   </data>
+  <data name="Code_59582151352EEB70E35B" xml:space="preserve">
+    <value>Gain map runtime</value>
+  </data>
+  <data name="Code_59649B23BCF5867FB70F" xml:space="preserve">
+    <value>Open this link on a device with a connection, or scan the code with a phone. Copy the file to this PC, then choose Import and pick it.</value>
+  </data>
   <data name="Code_59A37A61F79F4A423341" xml:space="preserve">
     <value>Renamed {0} · undo available</value>
   </data>
@@ -2127,6 +2202,9 @@
   <data name="Code_5CC1FA38FFFE13651BCB" xml:space="preserve">
     <value>Estimate unavailable for this sample.</value>
   </data>
+  <data name="Code_5D014D00479E207D575D" xml:space="preserve">
+    <value>This part of the app is not installed in this build.</value>
+  </data>
   <data name="Code_5D681D2CCE303FF6EE9F" xml:space="preserve">
     <value>Showing {0} of {1} most recent of {2} total.</value>
   </data>
@@ -2166,6 +2244,9 @@
   <data name="Code_60DFD7E3F2556D41DAD6" xml:space="preserve">
     <value>Preparing representative sample...</value>
   </data>
+  <data name="Code_61A4415291BA862A8C9C" xml:space="preserve">
+    <value>Colourisation</value>
+  </data>
   <data name="Code_61BF23EA797D8D7E5AC9" xml:space="preserve">
     <value>Unpacking {0}...</value>
   </data>
@@ -2184,11 +2265,17 @@
   <data name="Code_6237BCA8EA656B4DA350" xml:space="preserve">
     <value>Added {0} images from {1}.</value>
   </data>
+  <data name="Code_62A2DC1BD5977C030457" xml:space="preserve">
+    <value>Open in browser</value>
+  </data>
   <data name="Code_62B188B0A99DDC14C105" xml:space="preserve">
     <value>All converter tools are already installed.</value>
   </data>
   <data name="Code_62BD290AFDDD3C5B50F6" xml:space="preserve">
     <value>Conversion job</value>
+  </data>
+  <data name="Code_6335A980462028A1477B" xml:space="preserve">
+    <value>The model is licensed under {0}. Importing it confirms that you accept that license.</value>
   </data>
   <data name="Code_637F1843812A745F69C8" xml:space="preserve">
     <value>Preset health</value>
@@ -2235,6 +2322,9 @@
   <data name="Code_69194CFE6C47EC0094E7" xml:space="preserve">
     <value>{0} model(s) discovered. realesr-animevideov3 is fastest for video.</value>
   </data>
+  <data name="Code_6A9E73CF0D4214115261" xml:space="preserve">
+    <value>Import file</value>
+  </data>
   <data name="Code_6B471EF3562CCDE4835A" xml:space="preserve">
     <value>Custom presets are stored in {0}</value>
   </data>
@@ -2246,6 +2336,9 @@
   </data>
   <data name="Code_6C2950AA59C04BAA2276" xml:space="preserve">
     <value>Summary copied to clipboard.</value>
+  </data>
+  <data name="Code_6C59E181AD34245FB5EF" xml:space="preserve">
+    <value>This model has {0} files. Download each one on a device with a connection and put them in one folder on this PC. Then choose Import and pick that folder. Files are matched by name or size, so renamed downloads still work.</value>
   </data>
   <data name="Code_6CAAC9A94C169E784503" xml:space="preserve">
     <value>Add to pack queue</value>
@@ -2292,8 +2385,14 @@
   <data name="Code_7106DD185E6F93BCB762" xml:space="preserve">
     <value>Drop images to start an upscale queue.</value>
   </data>
+  <data name="Code_719D0EE714FCA93625EF" xml:space="preserve">
+    <value>Background removal</value>
+  </data>
   <data name="Code_71AA0815879B91669B31" xml:space="preserve">
     <value>Muxing exact chapters with FFmpeg (stream copy)...</value>
+  </data>
+  <data name="Code_71E02F22899AA9112E05" xml:space="preserve">
+    <value>Text to speech</value>
   </data>
   <data name="Code_726F51A2B76F69F30329" xml:space="preserve">
     <value>No supported videos found in that folder.</value>
@@ -2436,6 +2535,9 @@
   <data name="Code_81B2744B52D808A10E30" xml:space="preserve">
     <value>Add video or image files to start a removal queue.</value>
   </data>
+  <data name="Code_826952C3F75EED3B7BB0" xml:space="preserve">
+    <value>Tool import failed</value>
+  </data>
   <data name="Code_82B93630A921DDDF9537" xml:space="preserve">
     <value>Starting...</value>
   </data>
@@ -2486,6 +2588,9 @@
   </data>
   <data name="Code_865F4489A77DE75DF6C1" xml:space="preserve">
     <value>Download the Anime4K shader pack?</value>
+  </data>
+  <data name="Code_86F866B312F07D004CDB" xml:space="preserve">
+    <value>The file could not be imported: {0}</value>
   </data>
   <data name="Code_876C1503459F651557FF" xml:space="preserve">
     <value>Done -- {0} font(s) -&gt; .{1}.</value>
@@ -2562,6 +2667,9 @@
   <data name="Code_8D0151D69C88DC32FC89" xml:space="preserve">
     <value>Lossless crop edges must be non-negative integers, with at least one value above zero.</value>
   </data>
+  <data name="Code_8D525E5F158B9AFE05F3" xml:space="preserve">
+    <value>Copied</value>
+  </data>
   <data name="Code_8DC001980584AC42EEFF" xml:space="preserve">
     <value>Open for lossless cutting</value>
   </data>
@@ -2580,11 +2688,17 @@
   <data name="Code_8E99C7C8FCAD2D11CC32" xml:space="preserve">
     <value>Transcription failed ({0}).</value>
   </data>
+  <data name="Code_8F96C723854AD3CE11BF" xml:space="preserve">
+    <value>Importing... {0:F0}%</value>
+  </data>
   <data name="Code_8FCAEA374652D301CF2F" xml:space="preserve">
     <value>Translating captions locally...</value>
   </data>
   <data name="Code_900689DB8E06A068F154" xml:space="preserve">
     <value>Unpack</value>
+  </data>
+  <data name="Code_90845DACAB44F8434FE3" xml:space="preserve">
+    <value>Get {0} on another device</value>
   </data>
   <data name="Code_9145E9FD26526DADE2AF" xml:space="preserve">
     <value>ETA {0:mm\:ss}</value>
@@ -2643,6 +2757,9 @@
   <data name="Code_9889EDDCC6D96B6AF27D" xml:space="preserve">
     <value>Pack failed: {0}</value>
   </data>
+  <data name="Code_98ADEBC95BABF2E11927" xml:space="preserve">
+    <value>The file could not be imported. Check disk space and permissions.</value>
+  </data>
   <data name="Code_98BA628BDB54277093E2" xml:space="preserve">
     <value>Checking local speaker model pack...</value>
   </data>
@@ -2673,6 +2790,9 @@
   <data name="Code_9C79CE25A2D21F0D2D91" xml:space="preserve">
     <value>Planned engine: {0}</value>
   </data>
+  <data name="Code_9CB3DBCEE7EA554D4C9F" xml:space="preserve">
+    <value>Video tagging model</value>
+  </data>
   <data name="Code_9CBCBC36A49C0AC41988" xml:space="preserve">
     <value>Downloading pinned Anime4K shaders...</value>
   </data>
@@ -2696,6 +2816,9 @@
   </data>
   <data name="Code_9ED3EA681EFEE17CED00" xml:space="preserve">
     <value>{0} voice(s) for the selected locale.</value>
+  </data>
+  <data name="Code_9EE14356574CECEF1847" xml:space="preserve">
+    <value>QR code for {0}</value>
   </data>
   <data name="Code_9F14F4D2AE6BB57337A6" xml:space="preserve">
     <value>Loaded {0} chapter(s) with exact PTS. Edit any field, then save a new copy.</value>
@@ -2904,6 +3027,9 @@
   <data name="Code_B446139F4FE915AC3669" xml:space="preserve">
     <value>Chapter Editor is not installed. Build it with tools/chaptermark/build.ps1.</value>
   </data>
+  <data name="Code_B4C40DE7ADF19B49A804" xml:space="preserve">
+    <value>UltraHDR gain maps</value>
+  </data>
   <data name="Code_B4EF84203FC17C5A8E56" xml:space="preserve">
     <value>Done — {0} completed, {1} failed.</value>
   </data>
@@ -2949,6 +3075,9 @@
   <data name="Code_B7A13C754376C55E708F" xml:space="preserve">
     <value>Nothing renamed — {0}</value>
   </data>
+  <data name="Code_B7A3CD401B23DD41033E" xml:space="preserve">
+    <value>Importing...</value>
+  </data>
   <data name="Code_B7BA27C397E3E664CFF9" xml:space="preserve">
     <value>Drop a .rnnn model under tools/rnnoise/models/ — cb.rnnn from github.com/GregorR/rnnoise-models is a solid default.</value>
   </data>
@@ -2966,6 +3095,9 @@
   </data>
   <data name="Code_B93900BDED315D0407C8" xml:space="preserve">
     <value>Working...</value>
+  </data>
+  <data name="Code_B9391A2D7029AC5D808F" xml:space="preserve">
+    <value>Import downloaded files</value>
   </data>
   <data name="Code_B9561481E8E097DCC6EB" xml:space="preserve">
     <value>Download the SeedVR2 restoration pack?</value>
@@ -3057,14 +3189,23 @@
   <data name="Code_C279BF4C274C43A38F00" xml:space="preserve">
     <value>Upscale Video</value>
   </data>
+  <data name="Code_C2F0E5BA6CCE32346352" xml:space="preserve">
+    <value>Download page</value>
+  </data>
   <data name="Code_C305C8C1CF28030CDFCB" xml:space="preserve">
     <value>Download failed: {0}.</value>
   </data>
   <data name="Code_C452CCD09AD47843DA99" xml:space="preserve">
     <value>Burning edited captions into video...</value>
   </data>
+  <data name="Code_C46DD0B0D9E9AAF18122" xml:space="preserve">
+    <value>Data folder: {0}</value>
+  </data>
   <data name="Code_C4FE4F527B9BA22CFA89" xml:space="preserve">
     <value>Scan VIDEO_TS</value>
+  </data>
+  <data name="Code_C53908D8A44C3C52322C" xml:space="preserve">
+    <value>Offline speaker model</value>
   </data>
   <data name="Code_C5967895DFA9A3F58EBF" xml:space="preserve">
     <value>Inspection failed</value>
@@ -3106,6 +3247,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_C886060A392B940925FA" xml:space="preserve">
     <value>Drop into upscale queue</value>
+  </data>
+  <data name="Code_C92E17A3094373BBB9BD" xml:space="preserve">
+    <value>This model is already installed. Importing it again checks the files and replaces them.</value>
   </data>
   <data name="Code_C952BA4D9C5D1073DFEE" xml:space="preserve">
     <value>Failed to read tracks: {0}</value>
@@ -3150,6 +3294,9 @@ SHA-256: {0}</value>
   <data name="Code_CDEAC8B9A205F14C5BA8" xml:space="preserve">
     <value>No supported video files were added from that folder.</value>
   </data>
+  <data name="Code_CE44856D9E644E3E4FF8" xml:space="preserve">
+    <value>Image upscaling</value>
+  </data>
   <data name="Code_CE63286B511DCA8E3A30" xml:space="preserve">
     <value>Downloaded {0} tools successfully.</value>
   </data>
@@ -3158,6 +3305,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_CF3A03B0D0B341D45590" xml:space="preserve">
     <value>Download DDColor model (113 MB)</value>
+  </data>
+  <data name="Code_CF572BE13669D3E94759" xml:space="preserve">
+    <value>Windows did not allow changes in the app folder ({0}). Move the app to a folder you own, such as Documents or a USB drive, and try again.</value>
   </data>
   <data name="Code_CFBB4D38D4A4E28D981A" xml:space="preserve">
     <value>Tracks · {0}</value>
@@ -3204,6 +3354,9 @@ SHA-256: {0}</value>
   <data name="Code_D477288CDBEAF216F729" xml:space="preserve">
     <value>Restored {0} file(s) with the saved Compressor settings.</value>
   </data>
+  <data name="Code_D49464383AA451916534" xml:space="preserve">
+    <value>Importing the model confirms that you accept its license.</value>
+  </data>
   <data name="Code_D4A98EFED13A831A07E2" xml:space="preserve">
     <value>Drop into slideshow</value>
   </data>
@@ -3224,6 +3377,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_D5CA30E2AEC3B816E2A7" xml:space="preserve">
     <value>Cannot re-run because the source is missing: {0}</value>
+  </data>
+  <data name="Code_D5CB934F8035E733AE4C" xml:space="preserve">
+    <value>Could not copy</value>
   </data>
   <data name="Code_D5DE6F755CDB012C66F4" xml:space="preserve">
     <value>{0} failed</value>
@@ -3279,6 +3435,9 @@ SHA-256: {0}</value>
   <data name="Code_DA1573591AE382AAA414" xml:space="preserve">
     <value>No writable download output directory is available.</value>
   </data>
+  <data name="Code_DA326DF28AFBC391AA18" xml:space="preserve">
+    <value>{0} comes with its own installer. Get it from this page on a device with a connection, copy it to this PC and run it there. The app finds it once it is installed.</value>
+  </data>
   <data name="Code_DA8F07A9B8E6849277FF" xml:space="preserve">
     <value>Transcribing - {0:F0}%</value>
   </data>
@@ -3296,6 +3455,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DBEBCFE15E9DEE26347E" xml:space="preserve">
     <value>Plugins folder</value>
+  </data>
+  <data name="Code_DBF362D4F210C780513A" xml:space="preserve">
+    <value>Copy link</value>
   </data>
   <data name="Code_DCBD3394CF6B9585856B" xml:space="preserve">
     <value>The saved Compressor source file is no longer available.</value>
@@ -3332,6 +3494,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_DFA4C33F7349073126DA" xml:space="preserve">
     <value>Done -- {0} scene(s) detected.</value>
+  </data>
+  <data name="Code_DFBC6E4DFD9623ABAB57" xml:space="preserve">
+    <value>{0}: could not tell which tool this is. Use the code button beside the tool and import the file from there.</value>
   </data>
   <data name="Code_DFC301EA677B7DB757AA" xml:space="preserve">
     <value>No supported video files found in that folder.</value>
@@ -3384,6 +3549,9 @@ SHA-256: {0}</value>
   <data name="Code_E583795DB24FA8C9B3AA" xml:space="preserve">
     <value>Your settings have been saved successfully.</value>
   </data>
+  <data name="Code_E5985BE609E7A56F017E" xml:space="preserve">
+    <value>DDColor temporal model</value>
+  </data>
   <data name="Code_E5B36DB231887104CD18" xml:space="preserve">
     <value>Model ready — colourisation runs offline on the CPU.</value>
   </data>
@@ -3413,6 +3581,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_E7E90CE16966CC1B6D84" xml:space="preserve">
     <value>Upscaling {0} with Anime4K Mode {1}... ({2}/{3})</value>
+  </data>
+  <data name="Code_E836F7DEAA6C0A1D97D3" xml:space="preserve">
+    <value>{0}: installed {1}. The file matches the checksum the app expects.</value>
   </data>
   <data name="Code_E837E548AAD156A90CE3" xml:space="preserve">
     <value>Pick a voice first.</value>
@@ -3552,6 +3723,9 @@ SHA-256: {0}</value>
   <data name="Code_F51243B964CED7D6CC27" xml:space="preserve">
     <value>{0} +{1} more</value>
   </data>
+  <data name="Code_F518150EF5AB293B5638" xml:space="preserve">
+    <value>SeedVR2 restoration pack</value>
+  </data>
   <data name="Code_F526E568C414C2DCE37E" xml:space="preserve">
     <value>Rename failed on {0} and could not be fully rolled back: {1}</value>
   </data>
@@ -3639,6 +3813,12 @@ SHA-256: {0}</value>
   <data name="Code_FE4CAFA1969B83E2D6A2" xml:space="preserve">
     <value>Done — {0} upscaled, {1} failed.</value>
   </data>
+  <data name="Code_FF2B44469FB356999CFA" xml:space="preserve">
+    <value>Nothing was imported</value>
+  </data>
+  <data name="Code_FF7DC590E9EF6E59A503" xml:space="preserve">
+    <value>Colourisation model</value>
+  </data>
   <data name="Code_FFA7E953AE2AC69462FD" xml:space="preserve">
     <value>Loading voice catalog...</value>
   </data>
@@ -3665,6 +3845,9 @@ SHA-256: {0}</value>
   </data>
   <data name="ColorizeVideoPage_DownloadModelButton.Content" xml:space="preserve">
     <value>Download model (123 MB)</value>
+  </data>
+  <data name="ColorizeVideoPage_GetModelOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
   </data>
   <data name="ColorizeVideoPage_Item_001.Text" xml:space="preserve">
     <value>Colorize</value>
@@ -6940,6 +7123,9 @@ libx264
   <data name="SettingsWindow_HardwareAccelComboBox.Header" xml:space="preserve">
     <value>Hardware acceleration</value>
   </data>
+  <data name="SettingsWindow_ImportToolFilesButton.Content" xml:space="preserve">
+    <value>Import downloaded files</value>
+  </data>
   <data name="SettingsWindow_Item_001.Title" xml:space="preserve">
     <value>Settings - UniversalConverter X</value>
   </data>
@@ -7129,6 +7315,15 @@ libx264
   <data name="SettingsWindow_LanguageSystem.Content" xml:space="preserve">
     <value>Use Windows language</value>
   </data>
+  <data name="SettingsWindow_ModelPacksEmptyText.Text" xml:space="preserve">
+    <value>No AI engines with model packs are installed in this build.</value>
+  </data>
+  <data name="SettingsWindow_ModelPacksHeaderText.Text" xml:space="preserve">
+    <value>AI Model Packs</value>
+  </data>
+  <data name="SettingsWindow_ModelPacksHintText.Text" xml:space="preserve">
+    <value>Use the code button to get a model's download links on another device, then import the files here. Every file is checked against its pinned SHA-256 before it is installed.</value>
+  </data>
   <data name="SettingsWindow_NoPluginsText.Text" xml:space="preserve">
     <value>No plugins found. Drop a plugin directory containing manifest.json into the local plugins folder.</value>
   </data>
@@ -7155,6 +7350,18 @@ libx264
   </data>
   <data name="SettingsWindow_OverwriteBehaviorComboBox.Header" xml:space="preserve">
     <value>When output file exists</value>
+  </data>
+  <data name="SettingsWindow_PortableModeHintText.Text" xml:space="preserve">
+    <value>Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. Nothing is copied over.</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.Header" xml:space="preserve">
+    <value>Portable mode</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.OffContent" xml:space="preserve">
+    <value>Data in your Windows profile</value>
+  </data>
+  <data name="SettingsWindow_PortableModeToggle.OnContent" xml:space="preserve">
+    <value>Data next to the app</value>
   </data>
   <data name="SettingsWindow_PostConversionActionComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
     <value>Choose whether original source files are kept, moved to an archive folder, or permanently deleted after output is created.</value>
@@ -7248,6 +7455,9 @@ libx264
   </data>
   <data name="SettingsWindow_ThemeComboBox.Header" xml:space="preserve">
     <value>App theme</value>
+  </data>
+  <data name="SettingsWindow_ToolsOfflineHintText.Text" xml:space="preserve">
+    <value>No connection on this PC? Use the code button beside a tool to get its download link, fetch the file on another device, then import it here.</value>
   </data>
   <data name="SettingsWindow_ToolsPathTextBox.Header" xml:space="preserve">
     <value>Tools directory</value>
@@ -7455,6 +7665,12 @@ libx264
   </data>
   <data name="SpeechToTextPage_FfmpegWhisperBackend.Content" xml:space="preserve">
     <value>FFmpeg whisper filter (lightweight · bundled)</value>
+  </data>
+  <data name="SpeechToTextPage_GetDiarizationModelOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
+  </data>
+  <data name="SpeechToTextPage_GetParakeetModelOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
   </data>
   <data name="SpeechToTextPage_Item_001.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Remove from queue</value>
@@ -8100,6 +8316,12 @@ libx264
   </data>
   <data name="VideoEnhancerPage_EngineCombo.Header" xml:space="preserve">
     <value>Restoration engine</value>
+  </data>
+  <data name="VideoEnhancerPage_GetAnime4KShadersOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
+  </data>
+  <data name="VideoEnhancerPage_GetSeedVr2ModelOfflineButton.Content" xml:space="preserve">
+    <value>No connection? Get it on another device</value>
   </data>
   <data name="VideoEnhancerPage_Item_001.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
     <value>Remove</value>

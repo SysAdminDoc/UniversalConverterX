@@ -2,6 +2,7 @@ using System.Reflection;
 using Spectre.Console.Cli;
 using UniversalConverterX.Console.Commands;
 using UniversalConverterX.Console.Configuration;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.Console;
 
@@ -26,6 +27,7 @@ public class Program
 
     public static int Main(string[] args)
     {
+        UcxDataPaths.ApplyToProcess();
         var options = CliConfiguration.Load();
         var app = new CommandApp();
 

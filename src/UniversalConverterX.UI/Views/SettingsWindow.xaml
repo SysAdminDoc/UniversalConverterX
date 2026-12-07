@@ -256,7 +256,7 @@
                 </Expander>
 
                 <!-- Tools Management -->
-                <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander x:Name="ConverterToolsExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <FontIcon Glyph="&#xE90F;" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}"/>
@@ -298,8 +298,9 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        
+
                                         <!-- Status Icon -->
                                         <FontIcon Grid.Column="0"
                                                   Glyph="{Binding StatusGlyph}"
@@ -321,8 +322,20 @@
                                                    VerticalAlignment="Center"
                                                    Foreground="{StaticResource TextSecondaryBrush}"/>
                                         
-                                        <!-- Action Button -->
+                                        <!-- Link and QR code for fetching the tool on another device -->
                                         <Button Grid.Column="3"
+                                                Click="ToolOffline_Click"
+                                                Tag="{Binding Id}"
+                                                Visibility="{Binding OfflineVisibility}"
+                                                ToolTipService.ToolTip="{Binding OfflineTip}"
+                                                AutomationProperties.Name="{Binding OfflineLabel}"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xED14;" FontSize="16"/>
+                                        </Button>
+
+                                        <!-- Action Button -->
+                                        <Button Grid.Column="4"
                                                 Content="{Binding ActionText}"
                                                 Click="ToolAction_Click"
                                                 Tag="{Binding Id}"
@@ -333,13 +346,76 @@
                             </ListView.ItemTemplate>
                         </ListView>
 
-                        <!-- Download All Button -->
-                        <Button x:Uid="SettingsWindow_DownloadAllToolsButton" x:Name="DownloadAllToolsButton"
-                                Content="Install missing tools"
-                                Style="{StaticResource PrimaryButtonStyle}"
-                                HorizontalAlignment="Right"
-                                Click="DownloadAllTools_Click"
-                            AutomationProperties.AutomationId="DownloadAllToolsButton"/>
+                        <TextBlock x:Uid="SettingsWindow_ToolsOfflineHintText" x:Name="ToolsOfflineHintText"
+                                   Text="No connection on this PC? Use the code button beside a tool to get its download link, fetch the file on another device, then import it here."
+                                   Style="{StaticResource MutedTextStyle}"
+                                   TextWrapping="Wrap"/>
+
+                        <!-- Import and Download All Buttons -->
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button x:Uid="SettingsWindow_ImportToolFilesButton" x:Name="ImportToolFilesButton"
+                                    Content="Import downloaded files"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Click="ImportToolFiles_Click"
+                                    AutomationProperties.AutomationId="ImportToolFilesButton"/>
+                            <Button x:Uid="SettingsWindow_DownloadAllToolsButton" x:Name="DownloadAllToolsButton"
+                                    Content="Install missing tools"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Click="DownloadAllTools_Click"
+                                AutomationProperties.AutomationId="DownloadAllToolsButton"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+
+                <!-- Model packs for the AI engines -->
+                <Expander x:Name="ModelPacksExpander" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <FontIcon Glyph="&#xE8F1;" FontSize="18" Foreground="{StaticResource TextSecondaryBrush}"/>
+                            <TextBlock x:Uid="SettingsWindow_ModelPacksHeaderText" x:Name="ModelPacksHeaderText" Text="AI Model Packs" Style="{StaticResource LabelTextStyle}"/>
+                        </StackPanel>
+                    </Expander.Header>
+                    <StackPanel Spacing="12" Padding="0,12,0,0">
+                        <TextBlock x:Uid="SettingsWindow_ModelPacksHintText" x:Name="ModelPacksHintText"
+                                   Text="Use the code button to get a model's download links on another device, then import the files here. Every file is checked against its pinned SHA-256 before it is installed."
+                                   Style="{StaticResource MutedTextStyle}"
+                                   TextWrapping="Wrap"/>
+                        <ListView x:Name="ModelPacksListView"
+                                  SelectionMode="None"
+                                  IsItemClickEnabled="False"
+                                  MaxHeight="300">
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Padding="0,8" ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}"
+                                                       Style="{StaticResource LabelTextStyle}"/>
+                                            <TextBlock Text="{Binding Engine}"
+                                                       Style="{StaticResource MutedTextStyle}"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Click="ModelPackOffline_Click"
+                                                Tag="{Binding Id}"
+                                                ToolTipService.ToolTip="{Binding OfflineLabel}"
+                                                AutomationProperties.Name="{Binding OfflineLabel}"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                VerticalAlignment="Center">
+                                            <FontIcon Glyph="&#xED14;" FontSize="16"/>
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                        <TextBlock x:Uid="SettingsWindow_ModelPacksEmptyText" x:Name="ModelPacksEmptyText"
+                                   Text="No AI engines with model packs are installed in this build."
+                                   Style="{StaticResource MutedTextStyle}"
+                                   TextWrapping="Wrap"
+                                   Visibility="Collapsed"/>
                     </StackPanel>
                 </Expander>
 
@@ -488,6 +564,22 @@
                                    TextWrapping="Wrap"
                                    Style="{StaticResource MutedTextStyle}"
                                    Foreground="{StaticResource TextSecondaryBrush}"/>
+
+                        <ToggleSwitch x:Uid="SettingsWindow_PortableModeToggle" x:Name="PortableModeToggle"
+                                      Header="Portable mode"
+                                      OffContent="Data in your Windows profile"
+                                      OnContent="Data next to the app"
+                                      Toggled="PortableModeToggle_Toggled"
+                                      AutomationProperties.AutomationId="PortableModeToggle"/>
+                        <TextBlock x:Uid="SettingsWindow_PortableModeHintText" x:Name="PortableModeHintText"
+                                   Text="Keeps settings, history, logs, downloaded tools, models and temp files in a data folder next to the app, so the whole app can live on a USB drive. Windows notifications and jump list entries are off in portable mode, since Windows stores those in your profile. Applies after restarting the app. Nothing is copied over."
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource MutedTextStyle}"/>
+                        <TextBlock x:Name="PortableModeStatusText"
+                                   IsTextSelectionEnabled="True"
+                                   TextWrapping="Wrap"
+                                   Style="{StaticResource MutedTextStyle}"
+                                   AutomationProperties.AutomationId="PortableModeStatusText"/>
                     </StackPanel>
                 </Expander>
 

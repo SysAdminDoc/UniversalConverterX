@@ -33,7 +33,9 @@ public sealed partial class SettingsWindow : Window
     private readonly IToolDownloader? _toolDownloader;
     private readonly IPluginTrustService _pluginTrustService;
     private readonly IUiPresetCache _presetCache;
+    private readonly ISidecarRunner? _sidecarRunner;
     private readonly ObservableCollection<ToolViewModel> _tools = [];
+    private readonly ObservableCollection<ModelPackViewModel> _modelPacks = [];
     private readonly ObservableCollection<PluginViewModel> _plugins = [];
     private string? _availableReleaseUrl;
 
@@ -48,6 +50,7 @@ public sealed partial class SettingsWindow : Window
         _toolDownloader = serviceProvider.GetService<IToolDownloader>();
         _pluginTrustService = serviceProvider.GetRequiredService<IPluginTrustService>();
         _presetCache = serviceProvider.GetRequiredService<IUiPresetCache>();
+        _sidecarRunner = serviceProvider.GetService<ISidecarRunner>();
 
         InitializeComponent();
         SystemBackdropMaterialService.TryApplyMica(SettingsBackdropHost);
@@ -64,7 +67,120 @@ public sealed partial class SettingsWindow : Window
 
         LoadSettings();
         LoadTools();
+        LoadModelPacks();
+        LoadPortableMode();
         _ = LoadPluginsAsync();
+    }
+
+    private bool _portableToggleLoading;
+
+    /// <summary>
+    /// Shows whether the next start runs portable (the marker next to the app)
+    /// and where this run keeps its data.
+    /// </summary>
+    private void LoadPortableMode()
+    {
+        SetPortableToggle(UcxDataPaths.FindPortableHome(AppContext.BaseDirectory) is not null);
+        UpdatePortableModeStatus();
+    }
+
+    private void SetPortableToggle(bool on)
+    {
+        _portableToggleLoading = true;
+        PortableModeToggle.IsOn = on;
+        _portableToggleLoading = false;
+    }
+
+    private void UpdatePortableModeStatus()
+    {
+        var folder = AppLocalizer.Format($"Data folder: {UcxDataPaths.Root}");
+        PortableModeStatusText.Text = PortableModeToggle.IsOn == UcxDataPaths.IsPortable
+            ? folder
+            : folder + Environment.NewLine + AppLocalizer.Get("Restart the app to switch.");
+    }
+
+    private async void PortableModeToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_portableToggleLoading)
+            return;
+
+        var on = PortableModeToggle.IsOn;
+        try
+        {
+            UcxDataPaths.SetPortable(UcxDataPaths.Current.PortableHome ?? AppContext.BaseDirectory, on);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SetPortableToggle(!on);
+            UpdatePortableModeStatus();
+            await ShowMessageAsync(
+                AppLocalizer.Get("Portable mode"),
+                AppLocalizer.Format($"Windows did not allow changes in the app folder ({ex.Message}). Move the app to a folder you own, such as Documents or a USB drive, and try again."));
+            return;
+        }
+
+        UpdatePortableModeStatus();
+    }
+
+    /// <summary>
+    /// Lists the model packs of every AI engine this build has, so each can be
+    /// fetched on another device and imported here.
+    /// </summary>
+    private void LoadModelPacks()
+    {
+        _modelPacks.Clear();
+        if (_sidecarRunner is not null)
+        {
+            foreach (var entry in ModelPackCatalog.All())
+            {
+                if (_sidecarRunner.Locate(entry.Spec.Sidecar) is null)
+                    continue;
+
+                _modelPacks.Add(new ModelPackViewModel(
+                    entry.Id,
+                    entry.Spec.Title,
+                    entry.Engine,
+                    AppLocalizer.Format($"Get {entry.Spec.Title} on another device")));
+            }
+        }
+
+        ModelPacksListView.ItemsSource = _modelPacks;
+        ModelPacksEmptyText.Visibility = _modelPacks.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void ModelPackOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string id } button || _sidecarRunner is null)
+            return;
+
+        var entry = ModelPackCatalog.All().FirstOrDefault(candidate => candidate.Id == id);
+        if (entry is null)
+            return;
+
+        button.IsEnabled = false;
+        try
+        {
+            var result = await ModelPackOffline.RunAsync(Content.XamlRoot, _sidecarRunner, entry.Spec, owner: this);
+            var message = result.Outcome == ModelPackOfflineOutcome.Imported
+                ? AppLocalizer.Format($"{entry.Spec.Title} is installed. Every file matched its pinned checksum.")
+                : ModelPackOffline.StatusText(result);
+            if (message is not null)
+            {
+                await ShowMessageAsync(
+                    result.Outcome == ModelPackOfflineOutcome.Imported
+                        ? AppLocalizer.Get("Import finished")
+                        : AppLocalizer.Get("Nothing was imported"),
+                    message);
+            }
+        }
+        catch (Exception ex)
+        {
+            await ShowToolImportFailureAsync(ex);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
     }
 
     private async Task LoadPluginsAsync()
@@ -265,6 +381,8 @@ public sealed partial class SettingsWindow : Window
                         ? AppLocalizer.Format($"Security update required: {assessment.DetectedVersion} < {assessment.Requirement!.MinimumVersion}")
                         : AppLocalizer.Format($"Version unverified; requires {assessment.Requirement!.MinimumVersion}+")
                     : AppLocalizer.Format($"Installed • {tool.Description}");
+            var offlineSource = _toolDownloader?.GetOfflineSource(tool.Id);
+            var offlineLabel = AppLocalizer.Format($"Get {tool.Name} on another device");
 
             _tools.Add(new ToolViewModel
             {
@@ -277,9 +395,14 @@ public sealed partial class SettingsWindow : Window
                     ? (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"]
                     : (SolidColorBrush)Application.Current.Resources["AccentOrangeBrush"],
                 StatusText = statusText,
-                ActionText = tool.IsInstalled
-                    ? AppLocalizer.Get("Update")
-                    : AppLocalizer.Get("Install")
+                ActionText = offlineSource is { CanImport: false }
+                    ? AppLocalizer.Get("Download page")
+                    : tool.IsInstalled
+                        ? AppLocalizer.Get("Update")
+                        : AppLocalizer.Get("Install"),
+                OfflineVisibility = offlineSource is null ? Visibility.Collapsed : Visibility.Visible,
+                OfflineLabel = offlineLabel,
+                OfflineTip = offlineSource is null ? offlineLabel : offlineLabel + "\n" + offlineSource.Link,
             });
         }
     }
@@ -366,6 +489,14 @@ public sealed partial class SettingsWindow : Window
 
         var toolVm = _tools.FirstOrDefault(t => t.Id == toolId);
         if (toolVm == null) return;
+
+        // Tools with their own installer have nothing the app can download, so
+        // the button leads to the vendor's page instead of failing.
+        if (_toolDownloader.GetOfflineSource(toolId) is { CanImport: false })
+        {
+            await ShowOfflineSourceAsync(toolVm);
+            return;
+        }
 
         button.IsEnabled = false;
         toolVm.ActionText = AppLocalizer.Get("Downloading...");
@@ -470,6 +601,180 @@ public sealed partial class SettingsWindow : Window
                 DownloadAllToolsButton.IsEnabled = true;
                 DownloadAllToolsButton.Content = AppLocalizer.Get("Install missing tools");
             }
+        }
+    }
+
+    private async void ToolOffline_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string toolId })
+            return;
+
+        var toolVm = _tools.FirstOrDefault(t => t.Id == toolId);
+        if (toolVm != null)
+            await ShowOfflineSourceAsync(toolVm);
+    }
+
+    private async void ImportToolFiles_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var files = await PickToolFilesAsync(multiple: true);
+            if (files.Count > 0)
+                await ImportToolFilesAsync(files, toolId: null);
+        }
+        catch (Exception ex)
+        {
+            await ShowToolImportFailureAsync(ex);
+        }
+    }
+
+    /// <summary>
+    /// Shows where a tool can be fetched on another device, as a link and a QR
+    /// code, and imports the fetched file when asked to.
+    /// </summary>
+    private async Task ShowOfflineSourceAsync(ToolViewModel toolVm)
+    {
+        try
+        {
+            var source = _toolDownloader?.GetOfflineSource(toolVm.Id);
+            if (source is null)
+                return;
+
+            var wantsImport = await OfflineSourceDialog.ShowAsync(
+                Content.XamlRoot,
+                BuildOfflineSourceRequest(toolVm.Name, source));
+            if (!wantsImport)
+                return;
+
+            var files = await PickToolFilesAsync(multiple: false);
+            if (files.Count > 0)
+                await ImportToolFilesAsync(files, toolVm.Id);
+        }
+        catch (Exception ex)
+        {
+            await ShowToolImportFailureAsync(ex);
+        }
+    }
+
+    internal static OfflineSourceRequest BuildOfflineSourceRequest(string toolName, ToolOfflineSource source)
+    {
+        var file = new OfflineSourceFile(
+            source.FileName ?? AppLocalizer.Get("Download page"),
+            source.Link,
+            SizeBytes: null,
+            source.Sha256);
+
+        if (!source.CanImport)
+        {
+            return new OfflineSourceRequest(
+                toolName,
+                AppLocalizer.Format($"{toolName} comes with its own installer. Get it from this page on a device with a connection, copy it to this PC and run it there. The app finds it once it is installed."),
+                [file],
+                Note: null,
+                ImportButtonText: null);
+        }
+
+        var intro = source.DownloadUrl is null
+            ? AppLocalizer.Format($"Open this page on a device with a connection and download the {toolName} file for Windows. Copy it to this PC, then choose Import file.")
+            : AppLocalizer.Get("Open this link on a device with a connection, or scan the code with a phone. Copy the file to this PC, then choose Import file.");
+        return new OfflineSourceRequest(toolName, intro, [file], Note: null, AppLocalizer.Get("Import file"));
+    }
+
+    private async Task<IReadOnlyList<string>> PickToolFilesAsync(bool multiple)
+    {
+        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
+
+        if (multiple)
+        {
+            var files = await picker.PickMultipleFilesAsync();
+            return files.Select(file => file.Path).Where(path => !string.IsNullOrEmpty(path)).ToList();
+        }
+
+        var single = await picker.PickSingleFileAsync();
+        return single is null || string.IsNullOrEmpty(single.Path) ? [] : [single.Path];
+    }
+
+    /// <summary>
+    /// Installs tools from files fetched on another device. With no tool
+    /// given, each file is matched to its tool by name or contents.
+    /// </summary>
+    private async Task ImportToolFilesAsync(IReadOnlyList<string> paths, string? toolId)
+    {
+        if (_toolDownloader == null)
+        {
+            await ShowMessageAsync(AppLocalizer.Get("Tool import"),
+                AppLocalizer.Get("Tool importing is not available. Please install tools manually."));
+            return;
+        }
+
+        var downloader = _toolDownloader;
+        var lines = new List<string>();
+        var installed = 0;
+        ImportToolFilesButton.IsEnabled = false;
+        ImportToolFilesButton.Content = AppLocalizer.Get("Importing...");
+        try
+        {
+            foreach (var path in paths)
+            {
+                var fileName = Path.GetFileName(path);
+                // Hashing and unpacking a large archive would freeze the window.
+                var result = await Task.Run(async () =>
+                {
+                    var id = toolId ?? downloader.IdentifyToolFile(path);
+                    return id is null ? null : await downloader.ImportToolAsync(id, path);
+                });
+
+                if (result is null)
+                {
+                    lines.Add(AppLocalizer.Format($"{fileName}: could not tell which tool this is. Use the code button beside the tool and import the file from there."));
+                    continue;
+                }
+
+                var toolName = _tools.FirstOrDefault(t => t.Id == result.ToolName)?.Name ?? result.ToolName;
+                if (!result.Success)
+                {
+                    lines.Add($"{fileName}: {result.ErrorMessage}");
+                    continue;
+                }
+
+                installed++;
+                lines.Add(result.ChecksumVerified
+                    ? AppLocalizer.Format($"{fileName}: installed {toolName}. The file matches the checksum the app expects.")
+                    : AppLocalizer.Format($"{fileName}: installed {toolName}. The app has no checksum for this tool. The file's SHA-256 is {result.Sha256}."));
+            }
+        }
+        finally
+        {
+            ImportToolFilesButton.IsEnabled = true;
+            ImportToolFilesButton.Content = AppLocalizer.Get("Import downloaded files");
+        }
+
+        if (installed > 0)
+            LoadTools();
+
+        await ShowMessageAsync(
+            installed > 0 ? AppLocalizer.Get("Import finished") : AppLocalizer.Get("Nothing was imported"),
+            string.Join("\n\n", lines));
+    }
+
+    private async Task ShowToolImportFailureAsync(Exception ex)
+    {
+        Debug.WriteLine($"Tool import failed: {ex.GetType().Name}: {ex.Message}");
+        try
+        {
+            await ShowMessageAsync(
+                AppLocalizer.Get("Tool import failed"),
+                AppLocalizer.Format($"The file could not be imported: {ex.Message}"));
+        }
+        catch (Exception dialogException)
+        {
+            Debug.WriteLine($"Showing tool import failure failed: {dialogException.GetType().Name}: {dialogException.Message}");
+            ShowUpdateStatus(
+                AppLocalizer.Get("Tool import failed"),
+                AppLocalizer.Get("The file could not be imported. Check disk space and permissions."),
+                InfoBarSeverity.Error);
         }
     }
 
@@ -1015,6 +1320,9 @@ public class ToolViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObje
     private SolidColorBrush _statusColor = new(Colors.Gray);
     private string _statusText = "";
     private string _actionText = "";
+    private Visibility _offlineVisibility = Visibility.Collapsed;
+    private string _offlineLabel = "";
+    private string _offlineTip = "";
 
     public string Id { get => _id; set => SetProperty(ref _id, value); }
     public string Name { get => _name; set => SetProperty(ref _name, value); }
@@ -1024,6 +1332,29 @@ public class ToolViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObje
     public SolidColorBrush StatusColor { get => _statusColor; set => SetProperty(ref _statusColor, value); }
     public string StatusText { get => _statusText; set => SetProperty(ref _statusText, value); }
     public string ActionText { get => _actionText; set => SetProperty(ref _actionText, value); }
+
+    /// <summary>Whether the app knows a place to fetch this tool by hand.</summary>
+    public Visibility OfflineVisibility { get => _offlineVisibility; set => SetProperty(ref _offlineVisibility, value); }
+
+    /// <summary>Accessible name of the link and QR code button.</summary>
+    public string OfflineLabel { get => _offlineLabel; set => SetProperty(ref _offlineLabel, value); }
+
+    /// <summary>Tooltip of that button: its name and the full link.</summary>
+    public string OfflineTip { get => _offlineTip; set => SetProperty(ref _offlineTip, value); }
+}
+
+/// <summary>
+/// One model pack row in settings.
+/// </summary>
+public sealed class ModelPackViewModel(string id, string name, string engine, string offlineLabel)
+    : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    public string Engine { get; } = engine;
+
+    /// <summary>Accessible name and tooltip of the link and QR code button.</summary>
+    public string OfflineLabel { get; } = offlineLabel;
 }
 
 public sealed class PluginViewModel : CommunityToolkit.Mvvm.ComponentModel.ObservableObject

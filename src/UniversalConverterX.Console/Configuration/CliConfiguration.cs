@@ -10,10 +10,7 @@ namespace UniversalConverterX.Console.Configuration;
 /// </summary>
 internal static class CliConfiguration
 {
-    internal static string SettingsPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "UniversalConverterX",
-        "settings.json");
+    internal static string SettingsPath { get; } = UcxDataPaths.Combine("settings.json");
 
     internal static string LegacySettingsPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),

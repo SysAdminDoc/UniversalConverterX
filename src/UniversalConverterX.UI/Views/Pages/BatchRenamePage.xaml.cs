@@ -10,6 +10,7 @@ using UniversalConverterX.Core.Utilities;
 using UniversalConverterX.UI.Services;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using UniversalConverterX.Core.Configuration;
 
 namespace UniversalConverterX.UI.Views.Pages;
 
@@ -438,10 +439,7 @@ public sealed partial class BatchRenamePage : Page
         RecomputePreview();
     }
 
-    private static string ResolveJournalPath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "UniversalConverterX",
-        "batch-rename-journal.json");
+    private static string ResolveJournalPath() => UcxDataPaths.Combine("batch-rename-journal.json");
 
     private static void TryDeleteJournal()
     {
