@@ -22,6 +22,7 @@ Actionable work only. Historical and completed roadmap material is archived in C
 ## Code health
 
 - **One size formatter.** About 33 files carry their own `FormatSize`/`FormatBytes` helper. Move them onto one shared helper in Core.
+- **AI engine torch and transformers pins.** GitHub lists 17 advisories against three engines' requirements: `tools/chatterboxtts` (torch 2.6.0, held there by chatterbox-tts), `tools/dia2tts` (torch 2.8.0, transformers 4.55.4) and `tools/seedvr2` (torch 2.12.1). torch 2.13.0 and transformers 5.10.0 are past every listed range. Move each engine to the newest versions it actually runs on, then run its sample job on the GPU before committing.
 - **Console lock file drift.** Every local build rewrites `src/UniversalConverterX.Console/packages.lock.json`. Find the package that resolves differently and pin it, so the lock file stays clean.
 
 ## Running-app visual pass (was blocked item 214)
