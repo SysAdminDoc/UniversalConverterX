@@ -246,7 +246,9 @@ public sealed partial class ColorizeVideoPage : Page
 
         if (result.Success)
         {
-            StatusText.Text = AppLocalizer.Format($"Saved colourised {(_viewModel.IsVideo ? "video" : "image")} to {output}.");
+            StatusText.Text = _viewModel.IsVideo
+                ? AppLocalizer.Format($"Saved colourised video to {output}.")
+                : AppLocalizer.Format($"Saved colourised image to {output}.");
             if (!_viewModel.IsVideo && File.Exists(output))
                 PreviewImage.Source = new BitmapImage(new Uri(output));
         }

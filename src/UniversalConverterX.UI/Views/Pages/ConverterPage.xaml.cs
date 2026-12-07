@@ -1299,10 +1299,16 @@ public sealed partial class ConverterPage : Page
             && blockingFiles == 0
             && _cancellationTokenSource is null;
         SmartMatchButton.IsEnabled = hasFiles && RecommendFormatTag() is not null;
-        var fileWord = _files.Count == 1 ? "file" : "files";
-        QueueSummaryText.Text = warningFiles > 0
-            ? AppLocalizer.Format($"{_files.Count} {fileWord} / {warningFiles} {(warningFiles == 1 ? "needs" : "need")} review")
-            : AppLocalizer.Format($"{_files.Count} {fileWord}");
+        // Whole sentences per count, so a translator never has to fit an
+        // English "file"/"needs" fragment into another grammar.
+        var fileCount = _files.Count == 1
+            ? AppLocalizer.Format($"{_files.Count} file")
+            : AppLocalizer.Format($"{_files.Count} files");
+        QueueSummaryText.Text = warningFiles == 0
+            ? fileCount
+            : warningFiles == 1
+                ? AppLocalizer.Format($"{fileCount} / {warningFiles} needs review")
+                : AppLocalizer.Format($"{fileCount} / {warningFiles} need review");
         UpdateQueueSelectionActions();
         RecommendationText.Text = BuildRecommendationText();
         UpdateFooterStatus();

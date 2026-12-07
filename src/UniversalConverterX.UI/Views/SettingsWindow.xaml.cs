@@ -450,9 +450,11 @@ public sealed partial class SettingsWindow : Window
             var succeeded = results.Count(r => r.Success);
             var failed = results.Count(r => !r.Success);
 
-            await ShowMessageAsync(
-                AppLocalizer.Get("Download Complete"),
-                AppLocalizer.Format($"Downloaded {succeeded} tools successfully.\n{(failed > 0 ? $"{failed} tools failed to download." : "")}"));
+            var summary = AppLocalizer.Format($"Downloaded {succeeded} tools successfully.");
+            if (failed > 0)
+                summary += "\n" + AppLocalizer.Format($"{failed} tools failed to download.");
+
+            await ShowMessageAsync(AppLocalizer.Get("Download Complete"), summary);
 
             LoadTools();
         }

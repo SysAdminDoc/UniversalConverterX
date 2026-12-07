@@ -1221,6 +1221,9 @@
   <data name="Code_01325F344AC2F4267C98" xml:space="preserve">
     <value>The discburn sidecar was not found.</value>
   </data>
+  <data name="Code_01D2BDD40847E30A2B08" xml:space="preserve">
+    <value>Deno: {0}. {1}</value>
+  </data>
   <data name="Code_01DACE623EBFB042B181" xml:space="preserve">
     <value>Convert target extension</value>
   </data>
@@ -1274,9 +1277,6 @@
   </data>
   <data name="Code_06E6E6D12412B32B909F" xml:space="preserve">
     <value>No cookies imported. Sites that need login (premium, age-gated, region-locked) won't work.</value>
-  </data>
-  <data name="Code_071C2B0478D43E7F8B60" xml:space="preserve">
-    <value>Exporting {0: "EDL")}...</value>
   </data>
   <data name="Code_079584ED729FE00D6CD7" xml:space="preserve">
     <value>Done — {0} converted, {1} failed.</value>
@@ -1644,6 +1644,9 @@
   <data name="Code_2CA163D726D1422738B6" xml:space="preserve">
     <value>Model discovery timed out.</value>
   </data>
+  <data name="Code_2CD21B02646BEBB31FE5" xml:space="preserve">
+    <value>{0} fichier</value>
+  </data>
   <data name="Code_2D678E00FC1F68E6AA3A" xml:space="preserve">
     <value>Drop documents here</value>
   </data>
@@ -1701,6 +1704,9 @@
   <data name="Code_323D471BDF044FA1F9B2" xml:space="preserve">
     <value>Same folder as each source</value>
   </data>
+  <data name="Code_323E5C101603E56D08EB" xml:space="preserve">
+    <value>{0} / {1} à vérifier</value>
+  </data>
   <data name="Code_3248A8A0A3DE751F2CBD" xml:space="preserve">
     <value>Processing {0}</value>
   </data>
@@ -1718,6 +1724,9 @@
   </data>
   <data name="Code_340ED481EB3551E7830F" xml:space="preserve">
     <value>Command blocked</value>
+  </data>
+  <data name="Code_346FE961EFF02BFA6C16" xml:space="preserve">
+    <value>Image colorisée enregistrée dans {0}.</value>
   </data>
   <data name="Code_34DF56E9623420C5D122" xml:space="preserve">
     <value>Colorize</value>
@@ -1875,6 +1884,9 @@
   <data name="Code_4427329922B4B15CFCE4" xml:space="preserve">
     <value>Unavailable on this system — choose Real-ESRGAN, Anime4K, or SeedVR2</value>
   </data>
+  <data name="Code_4533C9A5892AB70A6DBF" xml:space="preserve">
+    <value>{0}, {1} i/s, CRF {2}. Sortie : {3}.</value>
+  </data>
   <data name="Code_45B4DE1D9C10F89FA863" xml:space="preserve">
     <value>This downloads the revision- and SHA-256-pinned DDColor ONNX pack (Apache-2.0, ~113 MB) into the local model cache. Video mode propagates chroma through optical flow and resets on scene cuts to reduce flicker. The pack is never downloaded during colourisation.</value>
   </data>
@@ -1889,9 +1901,6 @@
   </data>
   <data name="Code_470E7EE2A5795561D924" xml:space="preserve">
     <value>Discard unsaved changes?</value>
-  </data>
-  <data name="Code_47492B4351EA8DB7A553" xml:space="preserve">
-    <value>Deno: {0}. {1: deno.Remediation)}</value>
   </data>
   <data name="Code_4756DD995D3ACBD121C6" xml:space="preserve">
     <value>Unpack mode: drop or pick an archive to extract.</value>
@@ -2004,6 +2013,9 @@
   <data name="Code_513D1F07D620991EB09B" xml:space="preserve">
     <value>Cancelled — {0} restored, {1} failed.</value>
   </data>
+  <data name="Code_51738BFB7BF0C2D974F2" xml:space="preserve">
+    <value>Échec du téléchargement de {0} outils.</value>
+  </data>
   <data name="Code_51C722F7892F8C6658AB" xml:space="preserve">
     <value>Summary ready — </value>
   </data>
@@ -2087,6 +2099,9 @@
   </data>
   <data name="Code_5A978EDCD136D7931742" xml:space="preserve">
     <value>Ready to inspect {0} files.</value>
+  </data>
+  <data name="Code_5ADBBAADA79D8BBFF548" xml:space="preserve">
+    <value>Vidéo colorisée enregistrée dans {0}.</value>
   </data>
   <data name="Code_5AFBC91A8A0FB691CDFA" xml:space="preserve">
     <value>Create ISO</value>
@@ -2307,9 +2322,6 @@
   <data name="Code_7434AFDCF1BD241B245A" xml:space="preserve">
     <value>Loaded {0} preset(s) from {1}</value>
   </data>
-  <data name="Code_753DAB905A1F623DC79C" xml:space="preserve">
-    <value>Saved colourised {0: "image")} to {1}.</value>
-  </data>
   <data name="Code_75CC403BDDB1A1D11227" xml:space="preserve">
     <value>Process {0} is waiting. Commands run as an argument vector without a shell.</value>
   </data>
@@ -2447,6 +2459,9 @@
   </data>
   <data name="Code_849DF5C9C0457311E9E9" xml:space="preserve">
     <value>Completed with errors</value>
+  </data>
+  <data name="Code_850B059C6E2AA34CE05E" xml:space="preserve">
+    <value>{0}{1}% ({2})</value>
   </data>
   <data name="Code_857BBAA042EF9447614B" xml:space="preserve">
     <value>{0} cues. Edit text or timing before export.</value>
@@ -2655,9 +2670,6 @@
   <data name="Code_9C3D2B16F1803915FBF1" xml:space="preserve">
     <value>{0} unavailable: {1}.</value>
   </data>
-  <data name="Code_9C479460C5D752B769A9" xml:space="preserve">
-    <value>{0: "")}{1}% ({2})</value>
-  </data>
   <data name="Code_9C79CE25A2D21F0D2D91" xml:space="preserve">
     <value>Planned engine: {0}</value>
   </data>
@@ -2711,9 +2723,6 @@
   </data>
   <data name="Code_A1F0830ED4FD2666A4CD" xml:space="preserve">
     <value>Ready to export {0} clips. {1} Output: {2}.</value>
-  </data>
-  <data name="Code_A2CE918E0D34F7F0B296" xml:space="preserve">
-    <value>{0} {1} / {2} {3: "need")} review</value>
   </data>
   <data name="Code_A2E4C3C783C649109EC3" xml:space="preserve">
     <value>None (no microphone)</value>
@@ -2880,6 +2889,9 @@
   <data name="Code_B24404462A36B29FF44A" xml:space="preserve">
     <value>Drop a video or audio file</value>
   </data>
+  <data name="Code_B24DA5DA6FF63FEFA233" xml:space="preserve">
+    <value>{0}{1} Hz</value>
+  </data>
   <data name="Code_B26FAE0124C9153BB7D8" xml:space="preserve">
     <value>Converted {0} file(s), {1} failed in {2}</value>
   </data>
@@ -2967,9 +2979,6 @@
   <data name="Code_B9BD13F6B8A7561D7F6F" xml:space="preserve">
     <value>Output folder (optional)</value>
   </data>
-  <data name="Code_BA1FBE34F69627D228D0" xml:space="preserve">
-    <value>{0: "")}{1} Hz</value>
-  </data>
   <data name="Code_BA291B9213D0402B5EC4" xml:space="preserve">
     <value>Download failed: {0}. Set UCX_COLORIZE_MODEL_URL to a mirror if the source is unavailable.</value>
   </data>
@@ -2999,6 +3008,9 @@
   </data>
   <data name="Code_BD2CEF5AA382119BCF9D" xml:space="preserve">
     <value>Tesseract not found. Install from UB-Mannheim's release page.</value>
+  </data>
+  <data name="Code_BDE5B2ED905A4084C29A" xml:space="preserve">
+    <value>Exportation de {0}...</value>
   </data>
   <data name="Code_BDFDF670D50D8E4F35C9" xml:space="preserve">
     <value>Cannot open a copy because the source is missing: {0}</value>
@@ -3138,6 +3150,9 @@ SHA-256: {0}</value>
   <data name="Code_CDEAC8B9A205F14C5BA8" xml:space="preserve">
     <value>No supported video files were added from that folder.</value>
   </data>
+  <data name="Code_CE63286B511DCA8E3A30" xml:space="preserve">
+    <value>{0} outils téléchargés avec succès.</value>
+  </data>
   <data name="Code_CECE6CCE1FEF9BD36A9A" xml:space="preserve">
     <value>Recording {0} queued sessions...</value>
   </data>
@@ -3230,6 +3245,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_D8156BAE0C4243D3742F" xml:space="preserve">
     <value>--</value>
+  </data>
+  <data name="Code_D843A3DFAF659B169789" xml:space="preserve">
+    <value>{0} / {1} à vérifier</value>
   </data>
   <data name="Code_D890829578989803F73B" xml:space="preserve">
     <value>scenedetect sidecar not built. Run pwsh tools/scenedetect/build.ps1.</value>
@@ -3519,9 +3537,6 @@ SHA-256: {0}</value>
   <data name="Code_F291671B0CA1CEEB07F8" xml:space="preserve">
     <value>ClipForge sidecar is not installed in this build.</value>
   </data>
-  <data name="Code_F358D59CD5D9094ADE5F" xml:space="preserve">
-    <value>{0, 30))}, {1, 30)} fps, CRF {2, 20)}. Output: {3}.</value>
-  </data>
   <data name="Code_F40A853E58A18759E1F7" xml:space="preserve">
     <value>Processing...</value>
   </data>
@@ -3533,10 +3548,6 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_F4906BDA356CC4BAF9B1" xml:space="preserve">
     <value>The plugin was removed before its trust state could be changed.</value>
-  </data>
-  <data name="Code_F5020BD2962FCEBA4FF0" xml:space="preserve">
-    <value>Downloaded {0} tools successfully.
-{1: "")}</value>
   </data>
   <data name="Code_F51243B964CED7D6CC27" xml:space="preserve">
     <value>{0} +{1} more</value>
@@ -3594,6 +3605,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_FA4816846A52134EAA90" xml:space="preserve">
     <value>{0} — {1}</value>
+  </data>
+  <data name="Code_FB42CE4DF9426AADF9DA" xml:space="preserve">
+    <value>{0} fichiers</value>
   </data>
   <data name="Code_FB612F6096BCD69D7EFA" xml:space="preserve">
     <value>Added {0} videos from {1} (capped at {2}).</value>

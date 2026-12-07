@@ -192,6 +192,34 @@ def decode_csharp_string(token: str) -> str:
     return body
 
 
+def format_clause_start(expression: str) -> int:
+    """Return where a hole's alignment or format clause starts, or -1.
+
+    Only a top-level ',' or ':' starts one. A ternary has to sit inside
+    parentheses, and a colon inside a string or an indexer belongs to the
+    expression, so neither may end up in the resource text.
+    """
+    depth = 0
+    cursor = 0
+    while cursor < len(expression):
+        character = expression[cursor]
+        if character in "\"'":
+            cursor += 1
+            while cursor < len(expression) and expression[cursor] != character:
+                cursor += 2 if expression[cursor] == '\\' else 1
+        elif character in "([{":
+            depth += 1
+        elif character in ")]}":
+            depth -= 1
+        elif depth == 0 and character in ",:":
+            if expression.startswith("::", cursor):
+                cursor += 2
+                continue
+            return cursor
+        cursor += 1
+    return -1
+
+
 def interpolation_format(body: str) -> str:
     """Replace C# interpolation holes with positional format placeholders."""
     output: list[str] = []
@@ -219,12 +247,8 @@ def interpolation_format(body: str) -> str:
             return body
 
         expression = body[cursor + 1:end - 1].strip()
-        suffix = ""
-        for marker in (',', ':'):
-            position = expression.find(marker)
-            if position >= 0:
-                suffix = expression[position:]
-                break
+        position = format_clause_start(expression)
+        suffix = expression[position:] if position >= 0 else ""
         output.append(f"{{{argument}{suffix}}}")
         argument += 1
         cursor = end

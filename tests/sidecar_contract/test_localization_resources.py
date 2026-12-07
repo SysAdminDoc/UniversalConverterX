@@ -74,6 +74,32 @@ class LocalizationResourceTests(unittest.TestCase):
         for key, value in discovered.items():
             self.assertEqual(value, english[key], key)
 
+    def test_interpolation_holes_keep_only_real_format_clauses(self) -> None:
+        # The app looks a string up by the format text .NET builds at run time,
+        # where a parenthesized ternary is one hole. Anything else here gives
+        # the resource a key the app never asks for.
+        cases = {
+            '{value:F1} dB': '{0:F1} dB',
+            '{name,-12}|': '{0,-12}|',
+            'Exporting {(otio ? "OTIO" : "EDL")}...': 'Exporting {0}...',
+            '{(muted ? "" : "+")}{rate} Hz': '{0}{1} Hz',
+            '{(wide ? 1.5 : 2.5):F1}x': '{0:F1}x',
+            '{labels["a:b"]} ok': '{0} ok',
+            '{count} of {(total > 0 ? total : 1),4}': '{0} of {1,4}',
+        }
+        for source, expected in cases.items():
+            self.assertEqual(expected, extractor.interpolation_format(source), source)
+
+    def test_code_resources_hold_no_leaked_expressions(self) -> None:
+        leaked_code = re.compile(r"\{\d+\s*[:,][^{}]*[()\"?]")
+        for locale in extractor.LOCALES:
+            catalog = extractor.load_resw(
+                extractor.STRINGS_ROOT / locale / "Resources.resw")
+            leaked = sorted(
+                f"{key}: {value!r}" for key, value in catalog.items()
+                if leaked_code.search(value))
+            self.assertFalse(leaked, f"{locale}:\n" + "\n".join(leaked[:20]))
+
     def test_nonempty_imperative_display_assignments_use_localizer(self) -> None:
         """Keep runtime copy on the resource path; empty clears are intentional."""
         # Item-list StatusText/StatusMessage values are a deliberately narrow
