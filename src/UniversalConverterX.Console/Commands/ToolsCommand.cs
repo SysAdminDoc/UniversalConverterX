@@ -498,7 +498,7 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
             }
 
             installed++;
-            AnsiConsole.MarkupLine($"[green]Installed {Markup.Escape(result.ToolName)}[/] from {Markup.Escape(fileName)}");
+            AnsiConsole.MarkupLine($"[green]Installed {Markup.Escape(result.ToolName ?? toolId)}[/] from {Markup.Escape(fileName)}");
             AnsiConsole.MarkupLine(result.ChecksumVerified
                 ? "[dim]  The file matches the checksum ucx expects.[/]"
                 : $"[dim]  ucx has no checksum for this tool. The file's SHA-256 is {Markup.Escape(result.Sha256 ?? "unknown")}.[/]");
