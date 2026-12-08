@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using UniversalConverterX.Core.Interfaces;
@@ -25,8 +26,10 @@ public partial class VipsConverter : BaseConverterStrategy
     [GeneratedRegex(@"vips-(\d+\.\d+\.\d+)", RegexOptions.Compiled)]
     private static partial Regex VersionRegex();
 
-    protected override HashSet<string> SupportedInputFormats => _inputFormats;
-    protected override HashSet<string> SupportedOutputFormats => _outputFormats;
+    protected override HashSet<string> SupportedInputFormats =>
+        OperatingSystem.IsWindows() ? _windowsInputFormats : _inputFormats;
+    protected override HashSet<string> SupportedOutputFormats =>
+        OperatingSystem.IsWindows() ? _windowsOutputFormats : _outputFormats;
     protected override Dictionary<string, HashSet<string>> FormatMappings => [];
 
     #region Format Definitions
@@ -69,6 +72,15 @@ public partial class VipsConverter : BaseConverterStrategy
         "v", "vips", "mat", "npy", "raw"
     ];
 
+    // The official Windows build of libvips has no HEVC codec: heifsave fails
+    // "Unsupported compression" and a real .heic fails to load ("error in
+    // tile 0 x 0"). AVIF (AV1) reads and writes fine.
+    private static readonly HashSet<string> _windowsInputFormats =
+        [.. _inputFormats.Where(format => format is not ("heic" or "heif"))];
+
+    private static readonly HashSet<string> _windowsOutputFormats =
+        [.. _outputFormats.Where(format => format is not ("heic" or "heif"))];
+
     #endregion
 
     public override string[] BuildArguments(ConversionJob job, ConversionOptions options)
@@ -89,38 +101,48 @@ public partial class VipsConverter : BaseConverterStrategy
         // intact, ignoring the user's settings.
         if (options.Image.Width.HasValue || options.Image.Height.HasValue)
         {
+            // `vips thumbnail` takes the width as its one size argument and the
+            // height as --height ("200x100" and "x100" are vipsthumbnail's
+            // syntax: vips reads 200 and drops the rest, or fails). A side that
+            // isn't set gets libvips' largest size, so the other side alone
+            // decides; left out, vips reuses the width as the height and shrinks
+            // a tall image by its height.
             var args = new List<string>
             {
                 "thumbnail",
                 job.InputPath,
                 AppendSaveOptions(job.OutputPath, saveOptions),
+                (options.Image.Width ?? UnboundedSize).ToString(CultureInfo.InvariantCulture),
+                "--height=" + (options.Image.Height ?? UnboundedSize).ToString(CultureInfo.InvariantCulture),
             };
 
-            if (options.Image.Width.HasValue && options.Image.Height.HasValue)
-                args.Add($"{options.Image.Width}x{options.Image.Height}");
-            else if (options.Image.Width.HasValue)
-                args.Add($"{options.Image.Width}");
-            else if (options.Image.Height.HasValue)
-                args.Add($"x{options.Image.Height}");
-
-            // Add crop mode
-            if (!options.Image.MaintainAspectRatio)
-                args.Add("crop=centre");
+            // Fill the exact box and cut off the overflow. Only a box with both
+            // sides set can be filled.
+            if (!options.Image.MaintainAspectRatio
+                && options.Image.Width.HasValue
+                && options.Image.Height.HasValue)
+            {
+                args.Add("--crop=centre");
+            }
 
             return [.. args];
         }
 
-        // No resize: use the format-specific save operation with the options as
-        // trailing named arguments.
+        // No resize: the format's save operation. The vips CLI reads its
+        // optional arguments as --name=value; a bare "Q=80" after the output
+        // counts as an extra argument and the save fails.
         var saveArgs = new List<string>
         {
             GetVipsOperation(outputExt),
             job.InputPath,
             job.OutputPath,
         };
-        saveArgs.AddRange(saveOptions);
+        saveArgs.AddRange(saveOptions.Select(option => "--" + option));
         return [.. saveArgs];
     }
+
+    /// <summary>libvips' largest image side (VIPS_MAX_COORD).</summary>
+    private const int UnboundedSize = 10_000_000;
 
     /// <summary>
     /// Builds the ordered list of vips save options (e.g. "Q=80", "strip=true")
@@ -170,19 +192,20 @@ public partial class VipsConverter : BaseConverterStrategy
                     opts.Add("strip=true");
                 break;
 
-            case "avif":
-                opts.Add($"Q={quality}");
-                if (options.Quality == QualityPreset.Lossless)
-                    opts.Add("lossless=true");
-                opts.Add("effort=4");
-                if (options.Image.StripMetadata)
-                    opts.Add("strip=true");
-                break;
-
             case "heif" or "heic":
                 opts.Add($"Q={quality}");
                 if (options.Quality == QualityPreset.Lossless)
                     opts.Add("lossless=true");
+                if (options.Image.StripMetadata)
+                    opts.Add("strip=true");
+                break;
+
+            case "avif":
+                // AVIF is heifsave with the AV1 codec; there is no avifsave.
+                opts.Add($"Q={quality}");
+                if (options.Quality == QualityPreset.Lossless)
+                    opts.Add("lossless=true");
+                opts.Add("compression=av1");
                 if (options.Image.StripMetadata)
                     opts.Add("strip=true");
                 break;
@@ -241,8 +264,7 @@ public partial class VipsConverter : BaseConverterStrategy
         "webp" => "webpsave",
         "gif" => "gifsave",
         "tiff" or "tif" => "tiffsave",
-        "heif" or "heic" => "heifsave",
-        "avif" => "avifsave",
+        "heif" or "heic" or "avif" => "heifsave",
         "jxl" => "jxlsave",
         "fits" or "fit" => "fitssave",
         "ppm" or "pgm" or "pbm" => "ppmsave",
