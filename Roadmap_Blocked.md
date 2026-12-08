@@ -81,3 +81,11 @@ Re-tested 2026-12-07: the bundled FFmpeg 8.1.2 libopus encoder still lists only 
 Settings and `ucx tools list` show libheif as having no download, the code button opens the project page, and a build someone already has still installs through **Import downloaded files** or `ucx tools import`.
 
 **Blocker:** libheif publishes no Windows binaries. The only third-party Windows release found (vegidio/binaries-heif 26.10.1) holds libraries and headers only, with no `heif-convert` or `heif-enc` and no license. Building libheif with vcpkg and hosting the zip on this repo's releases is a published artifact, which waits on Matt's word.
+
+---
+
+### Gain-map runtime: the avifgainmaputil zip was never published
+
+`tools/gainmap/runtime.bundle.json` downloads `UniversalConverterX-gainmap-runtime-v1.4.2-win-x64.zip` from this repo's v2.28.0 release (4,254,192 bytes, SHA-256 `64fe22b4…`). There's no v2.28.0 release or tag, and no other release carries the zip (checked 2026-12-07), so `download-runtime` and import can't finish and UltraHDR JPEG preservation and gain-map AVIF never get their tools. The libvips half downloads fine.
+
+**Blocker:** `tools/gainmap/build-runtime.ps1` rebuilds the zip from libavif commit c5240fc (Visual Studio 2022 and CMake). Its hash won't match the old pin, so the manifest needs the new size and SHA-256, and the zip has to go on a GitHub release. That's a published artifact, which waits on Matt's word.
