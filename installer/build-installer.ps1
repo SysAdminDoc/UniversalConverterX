@@ -299,7 +299,12 @@ Write-Success "Generated $payloadFragmentPath"
 # MSIX sideload.
 if ($Type -eq 'portable' -or $Type -eq 'all') {
     Write-Header "Building Portable ZIP"
-    Compress-Archive -Path "$publishDir\win-x64\*" -DestinationPath $portableOutput -CompressionLevel Optimal -Force
+    # ZipFile streams one entry at a time. Compress-Archive opens the zip in
+    # Update mode, which keeps every entry uncompressed in memory, and ran out
+    # of memory on the 756 MB tree under a 1.25 GB heap cap.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::CreateFromDirectory(
+        $releaseStage, $portableOutput, [IO.Compression.CompressionLevel]::Optimal, $false)
     if (-not (Test-Path -LiteralPath $portableOutput -PathType Leaf) -or
         (Get-Item -LiteralPath $portableOutput).Length -eq 0) {
         throw "Portable ZIP was not produced: $portableOutput"
