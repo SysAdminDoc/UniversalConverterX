@@ -1,6 +1,6 @@
 # UniversalConverterX: Product Roadmap
 
-**Status:** v2.36.2 · 212 sidecar engines · 465 presets · 55 registered UI routes
+**Status:** v2.37.0 · 212 sidecar engines · 465 presets · 55 registered UI routes
 
 Actionable work only. Historical and completed roadmap material is archived in CHANGELOG.md; blocked work is kept in Roadmap_Blocked.md.
 
@@ -10,6 +10,7 @@ Actionable work only. Historical and completed roadmap material is archived in C
 - **"Search system tools" is half wired.** `SearchSystemTools` gates `ToolManager`, `ucx tools check` and one `ConverterPage` lookup. Every converter's own lookup (`BaseConverterStrategy.GetExecutablePath` walks the PATH, and LibreOffice, Calibre, Inkscape and Ghostscript list Program Files paths) uses the PC's tools regardless; seen with `ucx config set search-system-tools false` on 2026-12-07. Pass the setting into the converters and add a switch for it in Settings, so a portable copy can stick to its own tools.
 - **Tool list edge cases.** On Linux and macOS, where libvips has no pinned download, `ucx tools list` still calls it a download. `rife-ncnn-vulkan` is listed as needing an installer, but it ships as a zip. `ucx tools list` creates `tools\bin` just by looking. A failed `.tar.lz` extraction always says "Install lzip", even when lzip is there and the archive is the problem.
 - **Tool folder swap.** `PromoteStagedFolderAsync` moves the old tool folder aside before writing the rollback manifest. If that write throws, the old folder isn't put back.
+- **Version text from the assembly.** The Home page and Settings show a version typed into each `.resw`, and five locales were still on 2.31.3 and 2.33.0. Read it from the assembly so it can't go stale.
 - **Leaving portable mode.** Turning it off goes back to the profile folder's data from before the switch, and the settings and history gathered while portable stay in `data`. Copy them back on the first start after the switch when the profile's copy is older, keeping the profile's files as backups.
 
 ## Localization

@@ -5755,7 +5755,7 @@ SHA-256: {0}</value>
     <value>Открыть заметки о выпуске</value>
   </data>
   <data name="HomePage_VersionText.Text" xml:space="preserve">
-    <value>UniversalConverter X v2.36.2</value>
+    <value>UniversalConverter X v2.37.0</value>
   </data>
   <data name="ImageConverterPage_BlurBox.Header" xml:space="preserve">
     <value>Размытие, px</value>
@@ -7541,7 +7541,7 @@ libx264
     <value>Состояние обновления</value>
   </data>
   <data name="SettingsWindow_VersionText.Text" xml:space="preserve">
-    <value>Версия 2.36.2</value>
+    <value>Версия 2.37.0</value>
   </data>
   <data name="SlideshowPage_CancelButton.Content" xml:space="preserve">
     <value>Отмена</value>

@@ -8,7 +8,7 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Release',
     
-    [string]$Version = '2.36.2.0',
+    [string]$Version = '2.37.0.0',
 
     [string]$FfmpegArchivePath,
 
