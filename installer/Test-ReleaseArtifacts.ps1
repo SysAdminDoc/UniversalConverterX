@@ -76,6 +76,9 @@ function Test-ExtractedRelease {
         -PassThru
     if (-not $uiProcess.WaitForExit(900000)) {
         $uiProcess.Kill($true)
+        # Kill only starts termination; the app still holds its smoke log
+        # until it is gone, and the cleanup below would trip on it.
+        $uiProcess.WaitForExit(30000) | Out-Null
         throw "$Kind UI smoke did not finish within 15 minutes."
     }
     if ($uiProcess.ExitCode -ne 0) {
@@ -86,10 +89,16 @@ function Test-ExtractedRelease {
         throw "$Kind UI smoke did not produce a report."
     }
     $uiResult = Get-Content -LiteralPath $uiReportPath -Raw | ConvertFrom-Json
+    # Every route runs in three passes (light, dark, narrow reflow); the
+    # Settings window adds its own settings* entries on top of those.
+    $uiEntries = @($uiResult.results)
+    $routeEntries = @($uiEntries | Where-Object { -not ([string]$_.RouteKey).StartsWith('settings') })
     if ($uiResult.routeCount -le 0 -or
         $uiResult.failures -ne 0 -or
         @($uiResult.unhandledExceptions).Count -ne 0 -or
-        $uiResult.passes -ne ($uiResult.routeCount * 3)) {
+        @($uiEntries | Where-Object { -not $_.Passed }).Count -ne 0 -or
+        $uiResult.passes -ne $uiEntries.Count -or
+        $routeEntries.Count -ne ($uiResult.routeCount * 3)) {
         throw "$Kind UI smoke report is incomplete or contains failures."
     }
 
@@ -185,6 +194,13 @@ finally {
                 [StringComparison]::OrdinalIgnoreCase)) {
             throw "Refusing to clean unexpected smoke path: $resolvedTemporary"
         }
-        Remove-Item -LiteralPath $resolvedTemporary -Recurse -Force
+        # A throw here would replace the smoke's own error, so a leftover
+        # temp folder is only a warning.
+        try {
+            Remove-Item -LiteralPath $resolvedTemporary -Recurse -Force
+        }
+        catch {
+            Write-Warning "Could not remove the smoke folder ${resolvedTemporary}: $($_.Exception.Message)"
+        }
     }
 }
