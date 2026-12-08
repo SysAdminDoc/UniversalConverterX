@@ -231,7 +231,12 @@ internal static class UiSmokeHarness
             JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }),
             Encoding.UTF8);
 
-        Environment.Exit(failed == 0 && unhandled.Length == 0 ? 0 : 1);
+        // Shut XAML down and let Main return, the way a closed window ends the
+        // app. Environment.Exit from this dispatcher callback ran DLL detach
+        // with XAML still live, and Microsoft.UI.Xaml's detach could wait
+        // forever: exit code set, process never gone, its files still open.
+        Environment.ExitCode = failed == 0 && unhandled.Length == 0 ? 0 : 1;
+        Application.Current.Exit();
     }
 
     private static async Task<UiSmokeResult> NavigateAndInspectAsync(

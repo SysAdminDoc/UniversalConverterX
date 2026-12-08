@@ -73,7 +73,10 @@ if ([string]::IsNullOrWhiteSpace($Launcher)) {
         throw "Launcher did not report a process: $($launchOutput -join ' ')"
     }
     $processId = ([string]$json | ConvertFrom-Json).processId
+    $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
 }
+# Hold the handle now so the exit can still be waited on once the app is gone.
+if ($process) { $null = $process.Handle }
 
 Write-Host "UI smoke running (pid $processId); report: $ReportPath" -ForegroundColor Cyan
 
@@ -85,6 +88,12 @@ while ((Get-Date) -lt $deadline) {
 if (Get-Process -Id $processId -ErrorAction SilentlyContinue) {
     Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
     throw "UI smoke did not finish within $TimeoutSeconds seconds."
+}
+# Get-Process reports the app gone as soon as its exit code is set, before DLL
+# shutdown runs. An exit that deadlocks there keeps the process and its files
+# alive, so wait for the process itself.
+if ($process -and -not $process.WaitForExit(60000)) {
+    throw "UI smoke set its exit code but the process did not finish exiting within 60 seconds."
 }
 
 $reportFile = Join-Path $ReportPath 'ui-smoke.json'
