@@ -278,10 +278,15 @@ public class MagicBytesDetectorTests
             var orchestrator = new ConversionOrchestrator(Path.Combine(Path.GetTempPath(), "ucx-detection-route-tests"));
 
             detected.Should().NotBeNull();
-            var converter = orchestrator.GetBestConverter(detected!.Extension, outputExtension);
+            // The preferred route, whatever this PC has installed. GetBestConverter
+            // skips a tool that isn't installed (ImageMagick takes SVG when resvg
+            // is missing), so it can't pin the route on its own.
+            var target = new FileFormat(outputExtension, string.Empty, FormatCategory.Unknown);
+            var routes = orchestrator.GetConvertersFor(detected!, target);
 
-            converter.Should().NotBeNull();
-            converter!.Id.Should().Be(expectedConverter);
+            routes.Should().NotBeEmpty();
+            routes.First().Id.Should().Be(expectedConverter);
+            routes.Should().Contain(orchestrator.GetBestConverter(detected.Extension, outputExtension));
         }
         finally
         {

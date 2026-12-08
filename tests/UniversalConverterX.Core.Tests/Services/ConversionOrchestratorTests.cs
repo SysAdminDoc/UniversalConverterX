@@ -352,8 +352,9 @@ public class ConversionOrchestratorTests
     public async Task ConvertAsync_WithProgress_ShouldReportProgress()
     {
         var job = CreateTestJob("input.mp4", "output.png");
-        var progressReports = new List<ConversionProgress>();
-        var progress = new Progress<ConversionProgress>(p => progressReports.Add(p));
+        // Recorded on the reporting thread: Progress<T> posts each report to the
+        // thread pool, which a loaded test run may not reach before the assertion.
+        var progress = new RecordingProgress();
 
         _converterMock1.Setup(x => x.ConvertAsync(
             It.IsAny<ConversionJob>(),
@@ -370,10 +371,14 @@ public class ConversionOrchestratorTests
             progress,
             TestContext.Current.CancellationToken);
 
-        // Allow time for progress reporting
-        await Task.Delay(100, TestContext.Current.CancellationToken);
+        progress.Reports.Should().ContainSingle().Which.Percent.Should().Be(50);
+    }
 
-        progressReports.Should().NotBeEmpty();
+    private sealed class RecordingProgress : IProgress<ConversionProgress>
+    {
+        public List<ConversionProgress> Reports { get; } = [];
+
+        public void Report(ConversionProgress value) => Reports.Add(value);
     }
 
     [Fact]
