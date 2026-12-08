@@ -42,6 +42,14 @@ All notable changes to UniversalConverterX will be documented in this file.
 - A failed model download on the Background Remover or Colorize page, or a failed Anime4K shader download, flashed its error for a second before the page went back to "not installed". The error now stays until you do something else.
 - The Home page and Settings showed an old version number in German, Spanish, French, Polish and Chinese.
 
+### Changed
+
+- The runtime UI smoke ends the app with a normal XAML shutdown. `Environment.Exit` from the UI thread could leave the process stuck in DLL shutdown for many minutes with its exit code already set, so both smoke scripts now wait for the process itself to end.
+- The release artifact check counts the Settings window's entries on top of the three route passes. It used to expect exactly three entries per route and would have failed every 2.37.0 report.
+- The portable zip is written one file at a time. `Compress-Archive` kept the whole 756 MB tree in memory and ran out under a capped build.
+- The Core tests run on `xunit.v3.mtp-off`, which drops the deprecated Testing Platform 1.x packages the NuGet audit flagged, and `ILLink.Tasks` is locked to the installed SDK's 10.0.15.
+- The sidecar containment test no longer races the process it starts, and three other Core tests stopped depending on the PC and its load.
+
 ## [2.36.2] (2026-09-07)
 
 ### Changed
