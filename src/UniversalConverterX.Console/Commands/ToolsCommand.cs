@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
@@ -7,6 +6,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using UniversalConverterX.Console.Configuration;
 using UniversalConverterX.Core.Configuration;
+using UniversalConverterX.Core.Interfaces;
 using UniversalConverterX.Core.Services;
 using UniversalConverterX.Core.Utilities;
 
@@ -45,22 +45,6 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         public bool Json { get; set; }
     }
 
-    private static readonly TimeSpan VersionProbeTimeout = TimeSpan.FromSeconds(10);
-
-    private static readonly Dictionary<string, ToolDefinition> KnownTools = new()
-    {
-        ["ffmpeg"] = new("ffmpeg", "FFmpeg", "https://ffmpeg.org/", "Video and audio processing"),
-        ["imagemagick"] = new("magick", "ImageMagick", "https://imagemagick.org/", "Image processing"),
-        ["pandoc"] = new("pandoc", "Pandoc", "https://pandoc.org/", "Document conversion"),
-        ["calibre"] = new("ebook-convert", "Calibre", "https://calibre-ebook.com/", "Ebook conversion"),
-        ["libreoffice"] = new("soffice", "LibreOffice", "https://www.libreoffice.org/", "Office document conversion"),
-        ["7zip"] = new("7z", "7-Zip", "https://www.7-zip.org/", "Archive extraction"),
-        ["inkscape"] = new("inkscape", "Inkscape", "https://inkscape.org/", "Vector graphics"),
-        ["ghostscript"] = new("gs", "Ghostscript", "https://www.ghostscript.com/", "PDF processing"),
-        ["yt-dlp"] = new("yt-dlp", "yt-dlp", "https://github.com/yt-dlp/yt-dlp", "Downloader extractor and update channel"),
-        ["deno"] = new("deno", "Deno", "https://deno.com/", "JavaScript runtime for full YouTube extraction"),
-    };
-
     protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         var cliOptions = CliConfiguration.Get(context);
@@ -76,7 +60,7 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         return settings.Action.ToLowerInvariant() switch
         {
             "list" => ListTools(settings),
-            "check" => await CheckTools(settings, cancellationToken),
+            "check" => await CheckTools(settings, cliOptions.SearchSystemTools, cancellationToken),
             "download" => await DownloadTool(settings, cancellationToken),
             "links" => ShowLinks(settings),
             "import" => await ImportTools(settings, cancellationToken),
@@ -86,9 +70,30 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         };
     }
 
-    private int ListTools(Settings settings)
+    /// <summary>
+    /// One row per tool in the shared catalog, with how ucx can get it:
+    /// "download" (ucx tools download fetches it), "installer" (it comes as
+    /// its own installer) or "no download" (nothing published to fetch).
+    /// </summary>
+    internal static IReadOnlyList<ToolListRow> BuildToolRows(IToolManager toolManager, IToolDownloader downloader) =>
+        toolManager.GetAvailableTools()
+            .Select(tool =>
+            {
+                var source = downloader.GetOfflineSource(tool.Id);
+                var install = source is null
+                    ? "no download"
+                    : !source.CanImport
+                        ? "installer"
+                        : source.CanDownload ? "download" : "no download";
+                return new ToolListRow(tool.Id, tool.Name, tool.ExecutableName, tool.Description ?? "", tool.Website ?? source?.PageUrl ?? "", install);
+            })
+            .ToList();
+
+    private static int ListTools(Settings settings)
     {
         var toolsPath = settings.ToolsPath ?? GetDefaultToolsPath();
+        var downloader = CreateDownloader(toolsPath);
+        var toolManager = CreateToolManager(toolsPath, searchSystemTools: false, downloader);
 
         AnsiConsole.MarkupLine("[green]Converter Tools:[/]");
         AnsiConsole.WriteLine();
@@ -98,28 +103,31 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         table.AddColumn("Tool");
         table.AddColumn("Executable");
         table.AddColumn("Description");
+        table.AddColumn("Get it");
         table.AddColumn("Website");
 
-        foreach (var (id, tool) in KnownTools)
+        foreach (var row in BuildToolRows(toolManager, downloader))
         {
             table.AddRow(
-                $"[cyan]{tool.Name}[/]",
-                tool.Executable,
-                tool.Description,
-                $"[link={tool.Website}]{tool.Website}[/]");
+                $"[cyan]{Markup.Escape(row.Name)}[/]",
+                Markup.Escape(row.Executable),
+                Markup.Escape(row.Description),
+                row.Install == "download" ? row.Install : $"[yellow]{row.Install}[/]",
+                $"[link={row.Website}]{Markup.Escape(row.Website)}[/]");
         }
 
         AnsiConsole.Write(table);
 
         AnsiConsole.WriteLine();
-        AnsiConsole.MarkupLine("[dim]Use 'ucx tools check' to verify which tools are available[/]");
+        AnsiConsole.MarkupLine("[dim]Use 'ucx tools check' to verify which tools are available, and 'ucx tools links' for where to get the rest.[/]");
 
         return 0;
     }
 
-    private async Task<int> CheckTools(Settings settings, CancellationToken cancellationToken)
+    private static async Task<int> CheckTools(Settings settings, bool searchSystemTools, CancellationToken cancellationToken)
     {
         var toolsPath = settings.ToolsPath ?? GetDefaultToolsPath();
+        var toolManager = CreateToolManager(toolsPath, searchSystemTools, downloader: null);
 
         AnsiConsole.MarkupLine("[green]Checking tool availability...[/]");
         AnsiConsole.WriteLine();
@@ -131,10 +139,13 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         table.AddColumn("Version");
         table.AddColumn("Path");
 
-        foreach (var (id, tool) in KnownTools)
+        foreach (var tool in toolManager.GetAvailableTools())
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var (found, version, path) = await FindTool(tool.Executable, toolsPath, cancellationToken);
+            var path = toolManager.GetToolPath(tool.Id);
+            var found = File.Exists(path);
+            var version = found ? await toolManager.GetToolVersionAsync(tool.Id, cancellationToken) : null;
+            var id = tool.Id;
 
             var assessment = ToolVersionPolicy.Assess(id, version);
             var status = !found
@@ -148,10 +159,10 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
                         : "[green]✓ Found[/]";
             var versionStr = version is null ? "[dim]N/A[/]" : Markup.Escape(version);
             var pathStr = found
-                ? $"[dim]{Markup.Escape(TruncatePath(path!, 40))}[/]"
+                ? $"[dim]{Markup.Escape(TruncatePath(path, 40))}[/]"
                 : "[dim]N/A[/]";
 
-            table.AddRow(tool.Name, status, versionStr, pathStr);
+            table.AddRow(Markup.Escape(tool.Name), status, versionStr, pathStr);
 
             if (found && assessment.HasRequirement && !assessment.MeetsMinimum)
             {
@@ -172,45 +183,46 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
 
         AnsiConsole.WriteLine();
         AnsiConsole.MarkupLine($"[dim]Tools path: {Markup.Escape(toolsPath)}[/]");
+        if (!searchSystemTools)
+            AnsiConsole.MarkupLine("[dim]Only the tools path was searched (search-system-tools is off).[/]");
 
         return 0;
     }
 
-    private async Task<int> DownloadTool(Settings settings, CancellationToken cancellationToken)
+    private static async Task<int> DownloadTool(Settings settings, CancellationToken cancellationToken)
     {
+        var toolsPath = settings.ToolsPath ?? GetDefaultToolsPath();
+        var downloader = CreateDownloader(toolsPath);
+        var catalog = CreateToolManager(toolsPath, searchSystemTools: false, downloader).GetAvailableTools();
+        var known = string.Join(", ", catalog.Select(item => item.Id));
+
         if (string.IsNullOrEmpty(settings.ToolName))
         {
             AnsiConsole.MarkupLine("[red]Error:[/] Tool name is required for download");
-            AnsiConsole.MarkupLine("[dim]Available tools: " + string.Join(", ", KnownTools.Keys) + "[/]");
+            AnsiConsole.MarkupLine("[dim]Available tools: " + Markup.Escape(known) + "[/]");
             return 1;
         }
 
         var toolId = settings.ToolName.ToLowerInvariant();
-        if (!KnownTools.TryGetValue(toolId, out var tool))
+        var tool = catalog.FirstOrDefault(item => item.Id == toolId);
+        if (tool is null)
         {
             AnsiConsole.MarkupLine($"[red]Error:[/] Unknown tool: {Markup.Escape(settings.ToolName)}");
-            AnsiConsole.MarkupLine("[dim]Available tools: " + string.Join(", ", KnownTools.Keys) + "[/]");
+            AnsiConsole.MarkupLine("[dim]Available tools: " + Markup.Escape(known) + "[/]");
             return 1;
         }
 
-        var toolsPath = settings.ToolsPath ?? GetDefaultToolsPath();
-        var downloader = new ToolDownloader(
-            Options.Create(new ConverterXOptions
-            {
-                ToolsBasePath = toolsPath,
-                SearchSystemTools = false,
-            }),
-            new HttpClient());
-
-        if (downloader.GetToolDownloadInfo(toolId) is not null)
+        var name = Markup.Escape(tool.Name);
+        var source = downloader.GetOfflineSource(toolId);
+        if (downloader.GetToolDownloadInfo(toolId) is not null && source is not { CanDownload: false })
         {
-            AnsiConsole.MarkupLine($"[green]Downloading {tool.Name} to:[/] {Markup.Escape(toolsPath)}");
+            AnsiConsole.MarkupLine($"[green]Downloading {name} to:[/] {Markup.Escape(toolsPath)}");
             cancellationToken.ThrowIfCancellationRequested();
-            var result = await downloader.DownloadToolAsync(toolId);
+            var result = await downloader.DownloadToolAsync(toolId, cancellationToken: cancellationToken);
             if (result.Success)
             {
                 var version = string.IsNullOrWhiteSpace(result.Version) ? "" : $" {result.Version}";
-                AnsiConsole.MarkupLine($"[green]Installed {tool.Name}{Markup.Escape(version)}.[/]");
+                AnsiConsole.MarkupLine($"[green]Installed {name}{Markup.Escape(version)}.[/]");
                 AnsiConsole.MarkupLine("[dim]Existing binaries, if replaced, were retained under tools/rollback.[/]");
                 return 0;
             }
@@ -220,8 +232,18 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
             return 1;
         }
 
-        AnsiConsole.MarkupLine($"Please install [cyan]{tool.Name}[/] manually from:");
-        AnsiConsole.MarkupLine($"  [link={tool.Website}]{tool.Website}[/]");
+        var website = tool.Website ?? source?.PageUrl ?? "";
+        if (source is { CanImport: true, CanDownload: false })
+        {
+            // Nothing published to fetch, but a build from elsewhere imports.
+            AnsiConsole.MarkupLine($"[yellow]ucx has no download for {name}.[/] Its project page is:");
+            AnsiConsole.MarkupLine($"  [link={source.PageUrl}]{Markup.Escape(source.PageUrl)}[/]");
+            AnsiConsole.MarkupLine($"[dim]If you have a build of it, install it with: ucx tools import <file> --tool {Markup.Escape(toolId)}[/]");
+            return 1;
+        }
+
+        AnsiConsole.MarkupLine($"Please install [cyan]{name}[/] manually from:");
+        AnsiConsole.MarkupLine($"  [link={source?.PageUrl ?? website}]{Markup.Escape(source?.PageUrl ?? website)}[/]");
         AnsiConsole.WriteLine();
 
         // Provide platform-specific instructions
@@ -291,6 +313,16 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
             }),
             new HttpClient());
 
+    private static ToolManager CreateToolManager(string toolsPath, bool searchSystemTools, IToolDownloader? downloader)
+    {
+        var options = Options.Create(new ConverterXOptions
+        {
+            ToolsBasePath = toolsPath,
+            SearchSystemTools = searchSystemTools,
+        });
+        return downloader is null ? new ToolManager(options) : new ToolManager(options, downloader);
+    }
+
     /// <summary>
     /// Prints where each tool can be fetched by hand. Nothing here uses the
     /// network, so it works on a PC that is never online.
@@ -349,10 +381,14 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         lines.Add(source.DownloadUrl is null ? $"  Page:    {source.PageUrl}" : $"  Link:    {source.DownloadUrl}");
         if (source.Version is not null)
             lines.Add($"  Version: {source.Version}");
+        if (source.SizeBytes is not null)
+            lines.Add($"  Size:    {source.SizeBytes:N0} bytes");
         if (source.Sha256 is not null)
             lines.Add($"  SHA-256: {source.Sha256}");
         if (!source.CanImport)
             lines.Add("  Comes with its own installer. Run it on this PC, there is nothing to import.");
+        else if (!source.CanDownload)
+            lines.Add("  No download ucx can fetch for this PC. If you have a build, import it.");
         return string.Join(Environment.NewLine, lines);
     }
 
@@ -372,7 +408,12 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
                 writer.WriteString("fileName", source.FileName);
                 writer.WriteString("sha256", source.Sha256);
                 writer.WriteString("version", source.Version);
+                if (source.SizeBytes is { } sizeBytes)
+                    writer.WriteNumber("sizeBytes", sizeBytes);
+                else
+                    writer.WriteNull("sizeBytes");
                 writer.WriteBoolean("canImport", source.CanImport);
+                writer.WriteBoolean("canDownload", source.CanDownload);
                 writer.WriteEndObject();
             }
 
@@ -533,162 +574,6 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
         return report.Ready ? 0 : 2;
     }
 
-    private static async Task<(bool Found, string? Version, string? Path)> FindTool(
-        string executable,
-        string toolsPath,
-        CancellationToken cancellationToken)
-    {
-        var exeName = OperatingSystem.IsWindows() ? $"{executable}.exe" : executable;
-
-        // Check tools directory first
-        var toolPath = Path.Combine(toolsPath, "bin", exeName);
-        if (File.Exists(toolPath))
-        {
-            var version = await GetToolVersion(toolPath, executable, cancellationToken);
-            return (true, version, toolPath);
-        }
-
-        // Check PATH
-        var pathDirs = Environment.GetEnvironmentVariable("PATH")?.Split(Path.PathSeparator) ?? [];
-        foreach (var dir in pathDirs)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var fullPath = Path.Combine(dir, exeName);
-            if (File.Exists(fullPath))
-            {
-                var version = await GetToolVersion(fullPath, executable, cancellationToken);
-                return (true, version, fullPath);
-            }
-        }
-
-        // Check common installation paths
-        var commonPaths = GetCommonPaths(executable);
-        foreach (var path in commonPaths)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (File.Exists(path))
-            {
-                var version = await GetToolVersion(path, executable, cancellationToken);
-                return (true, version, path);
-            }
-        }
-
-        return (false, null, null);
-    }
-
-    private static async Task<string?> GetToolVersion(string path, string toolName, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var versionArg = toolName switch
-            {
-                "ffmpeg" => "-version",
-                "magick" => "--version",
-                "pandoc" => "--version",
-                "ebook-convert" => "--version",
-                "soffice" => "--version",
-                "7z" => "i",
-                "inkscape" => "--version",
-                "gs" => "--version",
-                _ => "--version"
-            };
-
-            using var process = new Process
-            {
-                StartInfo = new ProcessStartInfo
-                {
-                    FileName = ConsoleLauncher.ForVersionProbe(path),
-                    Arguments = versionArg,
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    CreateNoWindow = true
-                }
-            };
-
-            // A tool that never answers must not stall the whole check.
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeout.CancelAfter(VersionProbeTimeout);
-            process.Start();
-            string output;
-            try
-            {
-                var outputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
-                var errorTask = process.StandardError.ReadToEndAsync(timeout.Token);
-                await process.WaitForExitAsync(timeout.Token);
-                output = await outputTask;
-                await errorTask;
-            }
-            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-                return null;
-            }
-
-            // Extract version from first line
-            var firstLine = output
-                .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-                .Select(line => line.Trim())
-                .FirstOrDefault(line => line.Length > 0);
-            if (!string.IsNullOrEmpty(firstLine))
-            {
-                // Try to extract just the version number
-                var parts = firstLine.Split(' ');
-                foreach (var part in parts)
-                {
-                    if (part.Any(char.IsDigit) && part.Contains('.'))
-                    {
-                        return part.Trim(',', ')', '(');
-                    }
-                }
-                return firstLine.Length > 30 ? firstLine[..30] + "..." : firstLine;
-            }
-        }
-        catch
-        {
-            // Ignore errors
-        }
-
-        return null;
-    }
-
-    private static string[] GetCommonPaths(string executable)
-    {
-        if (OperatingSystem.IsWindows())
-        {
-            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-
-            return executable switch
-            {
-                "ffmpeg" => [$@"{programFiles}\FFmpeg\bin\ffmpeg.exe", $@"{programFilesX86}\FFmpeg\bin\ffmpeg.exe"],
-                "magick" => [$@"{programFiles}\ImageMagick-7.1.1-Q16-HDRI\magick.exe"],
-                "soffice" => [$@"{programFiles}\LibreOffice\program\soffice.exe"],
-                "ebook-convert" => [$@"{programFiles}\Calibre2\ebook-convert.exe"],
-                "7z" => [
-                    $@"{programFiles}\7-Zip\7z.exe",
-                    $@"{programFilesX86}\7-Zip\7z.exe",
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "7-Zip", "7z.exe")
-                ],
-                "inkscape" => [$@"{programFiles}\Inkscape\bin\inkscape.exe"],
-                "gs" => [$@"{programFiles}\gs\gs10.02.1\bin\gswin64c.exe"],
-                _ => []
-            };
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            return executable switch
-            {
-                "soffice" => ["/Applications/LibreOffice.app/Contents/MacOS/soffice"],
-                "ebook-convert" => ["/Applications/calibre.app/Contents/MacOS/ebook-convert"],
-                "inkscape" => ["/Applications/Inkscape.app/Contents/MacOS/inkscape"],
-                _ => [$"/usr/local/bin/{executable}", $"/opt/homebrew/bin/{executable}"]
-            };
-        }
-
-        return [$"/usr/bin/{executable}", $"/usr/local/bin/{executable}"];
-    }
-
     private static string GetWingetId(string toolId) => toolId switch
     {
         "ffmpeg" => "Gyan.FFmpeg",
@@ -729,5 +614,11 @@ public class ToolsCommand : AsyncCommand<ToolsCommand.Settings>
 
     private static string GetDefaultToolsPath() => ConverterXOptions.DefaultToolsPath();
 
-    private record ToolDefinition(string Executable, string Name, string Website, string Description);
+    internal sealed record ToolListRow(
+        string Id,
+        string Name,
+        string Executable,
+        string Description,
+        string Website,
+        string Install);
 }

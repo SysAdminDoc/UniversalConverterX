@@ -335,7 +335,23 @@ public class ToolDownloaderTests : IDisposable
             cancellationToken: TestContext.Current.CancellationToken);
 
         result.Success.Should().BeFalse();
-        result.ErrorMessage.Should().Contain("No download available");
+        result.ErrorMessage.Should().Contain("No download available")
+            .And.Contain("Its page is https://github.com/strukturag/libheif");
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_ForToolWithItsOwnInstaller_PointsToTheInstallerPage()
+    {
+        var handler = new CountingHandler();
+
+        var result = await CreateDownloader(handler).DownloadToolAsync(
+            "calibre",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("own installer").And.Contain("https://");
+        result.ErrorMessage.Should().NotContain("Unknown tool");
         handler.Requests.Should().BeEmpty();
     }
 
@@ -393,7 +409,9 @@ public class ToolDownloaderTests : IDisposable
     [InlineData("cjxl", "windows", "x64", "jxl-x64-windows-static.zip")]
     [InlineData("cjxl", "windows", "arm64", "jxl-arm64-windows-static.zip")]
     [InlineData("cjxl", "windows", "x86", "jxl-x86-windows-static.zip")]
-    [InlineData("cjxl", "linux", "x64", null)]
+    [InlineData("cjxl", "linux", "x64", "jxl-linux-x86_64-static.tar.lz")]
+    [InlineData("cjxl", "linux", "arm64", "jxl-linux-aarch64-static.tar.lz")]
+    [InlineData("cjxl", "macos", "arm64", null)]
     public void SelectReleaseAssetName_ShouldPickAFileThisPcCanInstall(
         string executable,
         string platform,
@@ -485,6 +503,56 @@ public class ToolDownloaderTests : IDisposable
         source!.DownloadUrl.Should().BeNull();
         source.PageUrl.Should().Be("https://www.libreoffice.org/download/download-libreoffice/");
         source.CanImport.Should().BeFalse();
+        source.CanDownload.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetOfflineSource_ForToolWithNoPinnableDownload_OffersImportButNoDownload()
+    {
+        var handler = new CountingHandler();
+
+        var source = CreateDownloader(handler).GetOfflineSource("libheif");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().BeNull();
+        source.Link.Should().StartWith("https://github.com/strukturag/libheif");
+        source.CanImport.Should().BeTrue();
+        source.CanDownload.Should().BeFalse();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetOfflineSource_ForVips_GivesThePinnedAllBuildWithItsSize()
+    {
+        Assert.SkipUnless(IsWindowsX64, "The pinned build is a Windows x64 file.");
+
+        var source = CreateDownloader(new CountingHandler()).GetOfflineSource("vips");
+
+        source.Should().NotBeNull();
+        source!.DownloadUrl.Should().Be(
+            "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.8/vips-dev-x64-all-8.18.8.zip");
+        source.FileName.Should().Be("vips-dev-x64-all-8.18.8.zip");
+        source.Sha256.Should().Be("c80b24bda79039d17407d2fd8235044e99b9534995e8bffa7488e1c25dd07c30");
+        source.SizeBytes.Should().Be(19_877_150);
+        source.Version.Should().Be("8.18.8");
+        source.CanImport.Should().BeTrue();
+        source.CanDownload.Should().BeTrue();
+    }
+
+    [Fact]
+    public void VipsPin_ShouldStayAboveTheSecurityFloorAndOffTheBlockedRelease()
+    {
+        var info = CreateDownloader(new CountingHandler()).GetToolDownloadInfo("vips");
+
+        info.Should().NotBeNull();
+        info!.InstallAsFolder.Should().BeTrue();
+        info.RequireChecksum.Should().BeTrue();
+        var assessment = ToolVersionPolicy.Assess("vips", info.LatestVersion);
+        assessment.HasRequirement.Should().BeTrue();
+        assessment.MeetsMinimum.Should().BeTrue();
+        info.PlatformUrls.Values.Should().OnlyContain(url => url.Contains(info.LatestVersion!, StringComparison.Ordinal));
+        info.ExpectedChecksums!.Keys.Should().BeEquivalentTo(info.PlatformUrls.Keys);
+        info.ExpectedSizes!.Keys.Should().BeEquivalentTo(info.PlatformUrls.Keys);
     }
 
     [Fact]
@@ -644,6 +712,187 @@ public class ToolDownloaderTests : IDisposable
     }
 
     [Fact]
+    public async Task DownloadToolAsync_ForVips_InstallsTheWholeBinFolderInItsOwnFolder()
+    {
+        var exeName = "vips" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip(
+            ("vips-dev-8.18/bin/" + exeName, [1, 2, 3]),
+            ("vips-dev-8.18/bin/libvips-42.dll", [4, 5]),
+            ("vips-dev-8.18/bin/vips-modules-8.18/vips-jxl.dll", [6]),
+            ("vips-dev-8.18/include/vips/vips.h", [7]),
+            ("vips-dev-8.18/README.md", [8]));
+        var downloader = CreateDownloader(payload);
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        SetAllPlatformUrls(info, "https://example.test/vips-dev-x64-all.zip");
+
+        var result = await downloader.DownloadToolAsync(
+            "vips",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        var vipsDir = Path.Combine(_toolsBasePath, "vips");
+        File.ReadAllBytes(Path.Combine(vipsDir, exeName)).Should().Equal([1, 2, 3]);
+        File.ReadAllBytes(Path.Combine(vipsDir, "libvips-42.dll")).Should().Equal([4, 5]);
+        File.ReadAllBytes(Path.Combine(vipsDir, "vips-modules-8.18", "vips-jxl.dll")).Should().Equal([6]);
+        Directory.EnumerateFiles(vipsDir, "*", SearchOption.AllDirectories).Should().HaveCount(3);
+        File.Exists(ExpectedToolPath("vips")).Should().BeFalse();
+        // The downloader keeps an empty bin folder from its start; vips adds only its own folder.
+        Directory.GetFileSystemEntries(_toolsBasePath).Select(entry => Path.GetFileName(entry))
+            .Should().BeEquivalentTo(["bin", "vips"]);
+        Directory.EnumerateFileSystemEntries(Path.Combine(_toolsBasePath, "bin")).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_ForVipsOverAnInstalledCopy_KeepsTheOldFolderForRollback()
+    {
+        var exeName = "vips" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var vipsDir = Path.Combine(_toolsBasePath, "vips");
+        Directory.CreateDirectory(vipsDir);
+        await File.WriteAllBytesAsync(Path.Combine(vipsDir, exeName), [7, 7, 7], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(Path.Combine(vipsDir, "old-only.dll"), [8], TestContext.Current.CancellationToken);
+        var payload = CreateZip(("vips-dev-8.18/bin/" + exeName, [1, 2, 3]));
+        var downloader = CreateDownloader(payload);
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        SetAllPlatformUrls(info, "https://example.test/vips-dev-x64-all.zip");
+
+        var result = await downloader.DownloadToolAsync(
+            "vips",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        File.ReadAllBytes(Path.Combine(vipsDir, exeName)).Should().Equal([1, 2, 3]);
+        File.Exists(Path.Combine(vipsDir, "old-only.dll")).Should().BeFalse();
+        var rollbackDirs = Directory.GetDirectories(Path.Combine(_toolsBasePath, "rollback", "vips"));
+        rollbackDirs.Should().ContainSingle();
+        File.ReadAllBytes(Path.Combine(rollbackDirs[0], "vips", exeName)).Should().Equal([7, 7, 7]);
+        File.ReadAllBytes(Path.Combine(rollbackDirs[0], "vips", "old-only.dll")).Should().Equal([8]);
+        File.Exists(Path.Combine(rollbackDirs[0], "manifest.json")).Should().BeTrue();
+        Directory.GetDirectories(_toolsBasePath, ".install-*").Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_ForVips_RefusesAnEntryThatClimbsOutOfTheFolder()
+    {
+        // An import unpacks under tools/.import-*/stage, so "../../" from
+        // there would land in the tools folder itself.
+        var exeName = "vips" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip(
+            ("vips-dev-8.18/bin/" + exeName, [1, 2, 3]),
+            ("vips-dev-8.18/bin/../../escaped.dll", [6]));
+        var file = WriteIncomingFile("vips-dev-x64-all-8.18.8.zip", payload);
+        var downloader = CreateDownloader(new CountingHandler());
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        SetAllPlatformUrls(info!, "https://example.test/vips-dev-x64-all-8.18.8.zip");
+        info!.ExpectedChecksum = Sha256(payload);
+
+        var result = await downloader.ImportToolAsync(
+            "vips",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("outside the install folder");
+        File.Exists(Path.Combine(_toolsBasePath, "escaped.dll")).Should().BeFalse();
+        Directory.Exists(Path.Combine(_toolsBasePath, "vips")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_ForPinnedVips_RefusesAFileOfAnotherSize()
+    {
+        Assert.SkipUnless(IsWindowsX64, "The pinned build is a Windows x64 file.");
+        var payload = CreateZip(("anything.txt", [1]));
+        var downloader = CreateDownloader(payload);
+
+        var result = await downloader.DownloadToolAsync(
+            "vips",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain($"is {payload.Length:N0} bytes").And.Contain($"{19_877_150:N0}");
+        Directory.Exists(Path.Combine(_toolsBasePath, "vips")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task DownloadToolAsync_WhenTheServerSendsMoreThanThePinnedSize_StopsAtThatSize()
+    {
+        var payload = new byte[4096];
+        var downloader = CreateDownloader(payload);
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        info!.ExpectedChecksum = Sha256(payload);
+        SetAllPlatformUrls(info, "https://example.test/vips-dev-x64-all.zip");
+        info.ExpectedSizes = info.PlatformUrls.Keys.ToDictionary(key => key, _ => 1024L);
+
+        var result = await downloader.DownloadToolAsync(
+            "vips",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain($"exceeds the {1024:N0}-byte limit");
+        Directory.Exists(Path.Combine(_toolsBasePath, "vips")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_WithAFileOfAnotherSizeThanThePin_SaysWhichFileItExpects()
+    {
+        var exeName = "vips" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip(("vips-dev-8.18/bin/" + exeName, [1, 2, 3]));
+        var file = WriteIncomingFile("vips-dev-x64-all-8.18.8.zip", payload);
+        var downloader = CreateDownloader(new CountingHandler());
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        SetAllPlatformUrls(info!, "https://example.test/vips-dev-x64-all-8.18.8.zip");
+        info!.ExpectedChecksum = Sha256(payload);
+        info.ExpectedSizes = info.PlatformUrls.Keys.ToDictionary(key => key, _ => payload.Length + 1L);
+
+        var result = await downloader.ImportToolAsync(
+            "vips",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeFalse();
+        result.ErrorMessage.Should().Contain("is not the vips file this version expects")
+            .And.Contain($"It is {payload.Length:N0} bytes, and that file is {payload.Length + 1:N0}");
+        Directory.Exists(Path.Combine(_toolsBasePath, "vips")).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ImportToolAsync_ForVipsWithTheRightFile_InstallsItsFolder()
+    {
+        var exeName = "vips" + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var payload = CreateZip(
+            ("vips-dev-8.18/bin/" + exeName, [1, 2, 3]),
+            ("vips-dev-8.18/bin/vips-modules-8.18/vips-heif.dll", [5]));
+        var file = WriteIncomingFile("vips-dev-x64-all-8.18.8.zip", payload);
+        var handler = new CountingHandler();
+        var downloader = CreateDownloader(handler);
+        var info = downloader.GetToolDownloadInfo("vips");
+        info.Should().NotBeNull();
+        SetAllPlatformUrls(info!, "https://example.test/vips-dev-x64-all-8.18.8.zip");
+        info!.ExpectedChecksum = Sha256(payload);
+        info.ExpectedSizes = info.PlatformUrls.Keys.ToDictionary(key => key, _ => (long)payload.Length);
+
+        var result = await downloader.ImportToolAsync(
+            "vips",
+            file,
+            TestContext.Current.CancellationToken);
+
+        result.Success.Should().BeTrue(result.ErrorMessage);
+        result.ChecksumVerified.Should().BeTrue();
+        File.ReadAllBytes(Path.Combine(_toolsBasePath, "vips", exeName)).Should().Equal([1, 2, 3]);
+        File.ReadAllBytes(Path.Combine(_toolsBasePath, "vips", "vips-modules-8.18", "vips-heif.dll")).Should().Equal([5]);
+        Directory.GetFileSystemEntries(_toolsBasePath).Select(entry => Path.GetFileName(entry))
+            .Should().BeEquivalentTo(["bin", "vips"]);
+        Directory.EnumerateFileSystemEntries(Path.Combine(_toolsBasePath, "bin")).Should().BeEmpty();
+        handler.Requests.Should().BeEmpty();
+    }
+
+    [Fact]
     public void IdentifyToolFile_ShouldRecognizeDownloadsByNameOrContents()
     {
         var downloader = CreateDownloader(new CountingHandler());
@@ -755,6 +1004,7 @@ public class ToolDownloaderTests : IDisposable
     private static void SetAllPlatformUrls(ToolDownloadInfo info, string url)
     {
         info.ExpectedChecksums = null;
+        info.ExpectedSizes = null;
         info.RequireReleaseVersionMatch = false;
         info.PlatformUrls = new Dictionary<string, string>
         {

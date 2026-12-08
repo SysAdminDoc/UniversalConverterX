@@ -61,7 +61,7 @@ internal static class UiSmokeHarness
     // Tools whose offline dialog the Settings pass opens: one with a pinned
     // direct link, one whose link is a release page, and one that comes with
     // its own installer.
-    private static readonly string[] OfflineDialogTools = ["ffmpeg", "pandoc", "libreoffice"];
+    private static readonly string[] OfflineDialogTools = ["ffmpeg", "vips", "pandoc", "libheif", "libreoffice"];
 
     private static readonly List<string> UnhandledExceptions = [];
 

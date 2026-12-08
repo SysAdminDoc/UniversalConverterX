@@ -318,6 +318,12 @@ public partial class VipsConverter : BaseConverterStrategy
     {
         var exeName = OperatingSystem.IsWindows() ? "vips.exe" : "vips";
 
+        // The app installs vips into a folder of its own, with its DLLs and
+        // loader modules beside it.
+        var ownFolderPath = Path.Combine(ToolsBasePath, "vips", exeName);
+        if (File.Exists(ownFolderPath))
+            return ownFolderPath;
+
         // Check tools directory
         var toolPath = Path.Combine(ToolsBasePath, "bin", exeName);
         if (File.Exists(toolPath))

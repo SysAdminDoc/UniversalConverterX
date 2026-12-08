@@ -54,7 +54,8 @@ public record ToolInfo(
     string ExecutableName,
     bool IsInstalled,
     long? SizeBytes,
-    string? Description);
+    string? Description,
+    string? Website = null);
 
 /// <summary>
 /// Result of a tool download operation

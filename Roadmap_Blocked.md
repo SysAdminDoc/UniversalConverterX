@@ -73,3 +73,11 @@ headless player fixtures are available; no remaining UCX guard work is hidden
 behind this entry.
 
 Re-tested 2026-12-07: the bundled FFmpeg 8.1.2 libopus encoder still lists only 48000, 24000, 16000, 12000 and 8000 Hz.
+
+---
+
+### libheif Windows build
+
+Settings and `ucx tools list` show libheif as having no download, the code button opens the project page, and a build someone already has still installs through **Import downloaded files** or `ucx tools import`.
+
+**Blocker:** libheif publishes no Windows binaries. The only third-party Windows release found (vegidio/binaries-heif 26.10.1) holds libraries and headers only, with no `heif-convert` or `heif-enc` and no license. Building libheif with vcpkg and hosting the zip on this repo's releases is a published artifact, which waits on Matt's word.

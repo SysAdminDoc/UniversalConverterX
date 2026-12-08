@@ -373,8 +373,12 @@ public sealed partial class SettingsWindow : Window
                 && assessment.HasRequirement
                 && !assessment.MeetsMinimum;
             var description = ToolDescriptionText(tool.Description);
+            var offlineSource = _toolDownloader?.GetOfflineSource(tool.Id);
+            var noDownload = offlineSource is { CanImport: true, CanDownload: false };
             var statusText = !tool.IsInstalled
-                ? AppLocalizer.Format($"Not installed • {description}")
+                ? noDownload
+                    ? AppLocalizer.Format($"Not installed, no download available • {description}")
+                    : AppLocalizer.Format($"Not installed • {description}")
                 : hasVersionWarning
                     ? assessment.IsExplicitlyRejected
                         ? AppLocalizer.Format($"Security update required: {assessment.DetectedVersion} is blocked")
@@ -382,7 +386,6 @@ public sealed partial class SettingsWindow : Window
                         ? AppLocalizer.Format($"Security update required: {assessment.DetectedVersion} < {assessment.Requirement!.MinimumVersion}")
                         : AppLocalizer.Format($"Version unverified; requires {assessment.Requirement!.MinimumVersion}+")
                     : AppLocalizer.Format($"Installed • {description}");
-            var offlineSource = _toolDownloader?.GetOfflineSource(tool.Id);
             var offlineLabel = AppLocalizer.Format($"Get {tool.Name} on another device");
 
             _tools.Add(new ToolViewModel
@@ -396,7 +399,7 @@ public sealed partial class SettingsWindow : Window
                     ? (SolidColorBrush)Application.Current.Resources["AccentGreenBrush"]
                     : (SolidColorBrush)Application.Current.Resources["AccentOrangeBrush"],
                 StatusText = statusText,
-                ActionText = offlineSource is { CanImport: false }
+                ActionText = offlineSource is { CanDownload: false }
                     ? AppLocalizer.Get("Download page")
                     : tool.IsInstalled
                         ? AppLocalizer.Get("Update")
@@ -426,6 +429,11 @@ public sealed partial class SettingsWindow : Window
         "Downloader extractor and update channel" => AppLocalizer.Get("Downloader extractor and update channel"),
         "JavaScript runtime for full YouTube extraction" => AppLocalizer.Get("JavaScript runtime for full YouTube extraction"),
         "Pinned Vulkan frame-interpolation runtime" => AppLocalizer.Get("Pinned Vulkan frame-interpolation runtime"),
+        "Fast image processing library" => AppLocalizer.Get("Fast image processing library"),
+        "JPEG XL encoder/decoder" => AppLocalizer.Get("JPEG XL encoder/decoder"),
+        "HEIC/HEIF image converter" => AppLocalizer.Get("HEIC/HEIF image converter"),
+        "High-quality SVG renderer" => AppLocalizer.Get("High-quality SVG renderer"),
+        "Bitmap to vector conversion" => AppLocalizer.Get("Bitmap to vector conversion"),
         _ => description ?? string.Empty,
     };
 
@@ -512,9 +520,10 @@ public sealed partial class SettingsWindow : Window
         var toolVm = _tools.FirstOrDefault(t => t.Id == toolId);
         if (toolVm == null) return;
 
-        // Tools with their own installer have nothing the app can download, so
-        // the button leads to the vendor's page instead of failing.
-        if (_toolDownloader.GetOfflineSource(toolId) is { CanImport: false })
+        // Tools with their own installer, or with no published build, have
+        // nothing the app can download, so the button leads to their page
+        // instead of failing.
+        if (_toolDownloader.GetOfflineSource(toolId) is { CanDownload: false })
         {
             await ShowOfflineSourceAsync(toolVm);
             return;
@@ -573,11 +582,27 @@ public sealed partial class SettingsWindow : Window
                 return;
             }
 
-            var missingTools = _tools.Where(t => !t.IsInstalled).Select(t => t.Id).ToList();
-            if (missingTools.Count == 0)
+            var missing = _tools.Where(t => !t.IsInstalled).ToList();
+            if (missing.Count == 0)
             {
                 await ShowMessageAsync(AppLocalizer.Get("All Tools Installed"), AppLocalizer.Get("All converter tools are already installed."));
                 return;
+            }
+
+            // Only tools the app can fetch are downloaded. The rest are listed
+            // with their page: an installer to run, or nothing published.
+            var installerOnly = new List<string>();
+            var noDownload = new List<string>();
+            var missingTools = new List<string>();
+            foreach (var tool in missing)
+            {
+                var source = _toolDownloader.GetOfflineSource(tool.Id);
+                if (source is { CanImport: false })
+                    installerOnly.Add($"{tool.Name}: {source.PageUrl}");
+                else if (source is { CanDownload: false })
+                    noDownload.Add($"{tool.Name}: {source.PageUrl}");
+                else
+                    missingTools.Add(tool.Id);
             }
 
             DownloadAllToolsButton.IsEnabled = false;
@@ -599,7 +624,9 @@ public sealed partial class SettingsWindow : Window
                 });
             });
 
-            var results = await _toolDownloader.DownloadToolsAsync(missingTools, progress);
+            IReadOnlyList<ToolDownloadResult> results = missingTools.Count == 0
+                ? []
+                : await _toolDownloader.DownloadToolsAsync(missingTools, progress);
 
             var succeeded = results.Count(r => r.Success);
             var failed = results.Count(r => !r.Success);
@@ -607,6 +634,12 @@ public sealed partial class SettingsWindow : Window
             var summary = AppLocalizer.Format($"Downloaded {succeeded} tools successfully.");
             if (failed > 0)
                 summary += "\n" + AppLocalizer.Format($"{failed} tools failed to download.");
+            if (installerOnly.Count > 0)
+                summary += "\n\n" + AppLocalizer.Get("These come with their own installer. Run it from the page, and the app finds the tool afterwards:")
+                    + "\n" + string.Join("\n", installerOnly);
+            if (noDownload.Count > 0)
+                summary += "\n\n" + AppLocalizer.Get("These have no download the app can fetch. If you have a build, use Import downloaded files:")
+                    + "\n" + string.Join("\n", noDownload);
 
             await ShowMessageAsync(AppLocalizer.Get("Download Complete"), summary);
 
@@ -683,7 +716,7 @@ public sealed partial class SettingsWindow : Window
         var file = new OfflineSourceFile(
             source.FileName ?? AppLocalizer.Get("Download page"),
             source.Link,
-            SizeBytes: null,
+            SizeBytes: source.SizeBytes,
             source.Sha256);
 
         if (!source.CanImport)
@@ -696,7 +729,9 @@ public sealed partial class SettingsWindow : Window
                 ImportButtonText: null);
         }
 
-        var intro = source.DownloadUrl is null
+        var intro = !source.CanDownload
+            ? AppLocalizer.Format($"{toolName} doesn't publish a Windows download the app can fetch, so this is the project's page. If you have a build of its tools, copy it to this PC and choose Import file.")
+            : source.DownloadUrl is null
             ? AppLocalizer.Format($"Open this page on a device with a connection and download the {toolName} file for Windows. Copy it to this PC, then choose Import file.")
             : AppLocalizer.Get("Open this link on a device with a connection, or scan the code with a phone. Copy the file to this PC, then choose Import file.");
         return new OfflineSourceRequest(toolName, intro, [file], Note: null, AppLocalizer.Get("Import file"));

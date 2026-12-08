@@ -12,6 +12,11 @@ All notable changes to UniversalConverterX will be documented in this file.
 - AI model packs work offline too. **Settings > AI Model Packs** and the pages that need a model show every file a pack needs, and import checks each one before anything is replaced. (#1)
 - Portable mode under **Settings > Advanced**. Settings, history, logs, presets and temp files then live in a `data` folder next to the app, along with the caches and profiles of the tools it runs, and downloaded tools and models stay in the app's own `tools` folder. AI engines are only looked for inside the app folder, and Windows notifications and the jump list stay off. (#1)
 - The first portable start copies your settings, history, presets, watch folders and queues over from your Windows profile, so switching doesn't start you from scratch. The Home page says where they came from, and nothing in the profile is changed. (#1)
+- libvips can be downloaded on Windows. UCX fetches the official 8.18.8 build, checks its size and SHA-256, and keeps it in its own `tools\vips` folder with the libraries and format modules it needs.
+- `ucx tools list` and `ucx tools check` cover every tool Settings knows about, libvips, libjxl, libheif, resvg and Potrace included. `list` also says whether each one downloads, needs its own installer or has no download.
+- `ucx tools check` follows the **search system tools** setting, so a copy set to use only its own tools reports only those.
+- `ucx tools download libjxl` works on Linux. It installs the static `.tar.lz` build, which needs `lzip`.
+- `ucx tools links` shows the pinned file size, and its `--json` output adds `sizeBytes` and `canDownload`.
 
 ### Fixed
 
@@ -26,6 +31,8 @@ All notable changes to UniversalConverterX will be documented in this file.
 - Tool descriptions in **Settings > Converter Tools** stayed in English in every language. (#2)
 - A conversion failed with "executable was not found" when the first-choice tool for it wasn't installed, even though another installed tool could do it. PNG to JPG without libvips was one case. UCX now picks the best tool that's actually installed. (#1)
 - `ucx convert` showed a file that got smaller as a positive size change, so a PNG that shrank by 87.6% read "+87.6%". It now reads "-87.6%".
+- **Install missing tools** reported every tool that comes with its own installer, and libheif, as a failed download. The summary now lists them on their own with the page to get each one.
+- The libvips download pointed at a release with no Windows build, so it always failed.
 
 ## [2.36.2] (2026-09-07)
 

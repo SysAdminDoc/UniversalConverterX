@@ -61,6 +61,35 @@ public class ToolManagerTests
                              toolName);
     }
 
+    [Theory]
+    [InlineData("vips", "vips", "vips")]
+    [InlineData("libjxl", "bin", "cjxl")]
+    [InlineData("libheif", "bin", "heif-convert")]
+    [InlineData("resvg", "bin", "resvg")]
+    [InlineData("potrace", "bin", "potrace")]
+    public void GetToolPath_ImageTools_ShouldPointWhereTheDownloaderInstallsThem(
+        string toolName,
+        string folder,
+        string executable)
+    {
+        var exeName = executable + (OperatingSystem.IsWindows() ? ".exe" : "");
+
+        _toolManager.GetToolPath(toolName).Should().Be(Path.Combine(_toolsBasePath, folder, exeName));
+    }
+
+    [Fact]
+    public void GetToolPath_VipsOnlyInTheSharedBinFolder_IsFound()
+    {
+        // VipsConverter runs a vips.exe left in tools/bin, so Settings and
+        // `ucx tools check` must not call it missing.
+        var exeName = OperatingSystem.IsWindows() ? "vips.exe" : "vips";
+        var binDir = Path.Combine(_toolsBasePath, "bin");
+        Directory.CreateDirectory(binDir);
+        File.WriteAllText(Path.Combine(binDir, exeName), "fake");
+
+        _toolManager.GetToolPath("vips").Should().Be(Path.Combine(binDir, exeName));
+    }
+
     [Fact]
     public void GetToolPath_UnknownTool_ShouldThrowArgumentException()
     {
@@ -190,6 +219,22 @@ public class ToolManagerTests
         tools.Should().Contain(t => t.Id == "ghostscript");
         tools.Should().Contain(t => t.Id == "yt-dlp");
         tools.Should().Contain(t => t.Id == "deno");
+        tools.Should().Contain(t => t.Id == "vips");
+        tools.Should().Contain(t => t.Id == "libjxl");
+        tools.Should().Contain(t => t.Id == "libheif");
+        tools.Should().Contain(t => t.Id == "resvg");
+        tools.Should().Contain(t => t.Id == "potrace");
+        tools.Select(t => t.Id).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public void GetAvailableTools_EveryToolNamesItsWebsite()
+    {
+        foreach (var tool in _toolManager.GetAvailableTools())
+        {
+            Uri.TryCreate(tool.Website, UriKind.Absolute, out var site).Should().BeTrue(tool.Id);
+            site!.Scheme.Should().Be("https", tool.Id);
+        }
     }
 
     [Fact]
@@ -255,6 +300,8 @@ public class ToolManagerTests
     [InlineData("ffmpeg version n8.1.2-21-gce3c09c101 Copyright", "8.1.2-21-gce3c09c101")]
     [InlineData("deno 2.9.3", "2.9.3")]
     [InlineData("yt-dlp v2026.07.04", "2026.07.04")]
+    [InlineData("vips-8.18.8", "8.18.8")]
+    [InlineData("vips-8.18.8\r\n", "8.18.8")]
     public void ExtractVersion_ShouldReadPrefixedPrimaryVersion(string output, string expected)
     {
         ToolManager.ExtractVersion(output).Should().Be(expected);

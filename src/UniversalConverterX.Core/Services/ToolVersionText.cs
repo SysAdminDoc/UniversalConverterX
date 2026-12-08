@@ -2,6 +2,9 @@ namespace UniversalConverterX.Core.Services;
 
 internal static class ToolVersionText
 {
+    private static readonly System.Buffers.SearchValues<char> LetterSet =
+        System.Buffers.SearchValues.Create("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ");
+
     public static string? ExtractFirstDottedToken(string? output)
     {
         if (string.IsNullOrWhiteSpace(output))
@@ -22,6 +25,17 @@ internal static class ToolVersionText
 
                 if (cleaned.Length > 0 && char.IsDigit(cleaned[0]) && cleaned.Contains('.'))
                     return cleaned;
+
+                // "vips-8.19.0": the program's name joined to its version.
+                var dash = cleaned.IndexOf('-');
+                if (dash > 0
+                    && dash + 1 < cleaned.Length
+                    && char.IsDigit(cleaned[dash + 1])
+                    && !cleaned.AsSpan(0, dash).ContainsAnyExcept(LetterSet)
+                    && cleaned.AsSpan(dash + 1).Contains('.'))
+                {
+                    return cleaned[(dash + 1)..];
+                }
             }
         }
 

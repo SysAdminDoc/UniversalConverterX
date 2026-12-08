@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using FluentAssertions;
+using Microsoft.Extensions.Options;
 using UniversalConverterX.Console.Commands;
+using UniversalConverterX.Core.Configuration;
 using UniversalConverterX.Core.Services;
 using UniversalConverterX.Core.Utilities;
 
@@ -101,6 +104,65 @@ public sealed class ToolsCommandTests : IDisposable
     }
 
     [Fact]
+    public void FormatLinks_ShouldGiveThePinnedSizeAndSayWhenThereIsNothingToFetch()
+    {
+        var sized = Pinned with { SizeBytes = 19_877_150 };
+        var importOnly = new ToolOfflineSource(
+            "libheif",
+            null,
+            "https://github.com/strukturag/libheif",
+            null,
+            null,
+            null,
+            CanImport: true,
+            CanDownload: false);
+
+        ToolsCommand.FormatLinkText(sized).Split(Environment.NewLine)
+            .Should().Contain($"  Size:    {19_877_150:N0} bytes");
+        var importLines = ToolsCommand.FormatLinkText(importOnly).Split(Environment.NewLine);
+        importLines.Should().Contain("  Page:    https://github.com/strukturag/libheif");
+        importLines.Should().Contain(line => line.Contains("If you have a build, import it", StringComparison.Ordinal));
+        importLines.Should().NotContain(line => line.Contains("own installer", StringComparison.Ordinal));
+
+        using var document = JsonDocument.Parse(ToolsCommand.FormatLinksJson([sized, importOnly, InstallerOnly]));
+        var rows = document.RootElement.EnumerateArray().ToList();
+        rows[0].GetProperty("sizeBytes").GetInt64().Should().Be(19_877_150);
+        rows[0].GetProperty("canDownload").GetBoolean().Should().BeTrue();
+        rows[1].GetProperty("sizeBytes").ValueKind.Should().Be(JsonValueKind.Null);
+        rows[1].GetProperty("canImport").GetBoolean().Should().BeTrue();
+        rows[1].GetProperty("canDownload").GetBoolean().Should().BeFalse();
+        rows[2].GetProperty("canImport").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public void BuildToolRows_ShouldListTheWholeCatalogWithHowEachToolIsInstalled()
+    {
+        var options = Options.Create(new ConverterXOptions
+        {
+            ToolsBasePath = _directory,
+            SearchSystemTools = false,
+        });
+        var downloader = new ToolDownloader(options, new HttpClient(new NoNetworkHandler()));
+        var manager = new ToolManager(options, downloader);
+
+        var rows = ToolsCommand.BuildToolRows(manager, downloader);
+
+        rows.Select(row => row.Id).Should().Equal(manager.GetAvailableTools().Select(tool => tool.Id));
+        rows.Select(row => row.Id).Should().Contain(["vips", "libjxl", "libheif", "resvg", "potrace", "yt-dlp", "deno"]);
+        rows.Should().OnlyContain(row => row.Install == "download" || row.Install == "installer" || row.Install == "no download");
+        rows.Should().OnlyContain(row => row.Website.StartsWith("https://", StringComparison.Ordinal));
+        rows.Single(row => row.Id == "calibre").Install.Should().Be("installer");
+        rows.Single(row => row.Id == "libreoffice").Install.Should().Be("installer");
+        rows.Single(row => row.Id == "libheif").Install.Should().Be("no download");
+        rows.Single(row => row.Id == "libjxl").Executable.Should().Be("cjxl");
+        if (OperatingSystem.IsWindows() && RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            rows.Single(row => row.Id == "ffmpeg").Install.Should().Be("download");
+            rows.Single(row => row.Id == "vips").Install.Should().Be("download");
+        }
+    }
+
+    [Fact]
     public void ExpandImportTarget_ShouldTakeAFileOrTheFilesDirectlyInAFolder()
     {
         Directory.CreateDirectory(Path.Combine(_directory, "nested"));
@@ -146,5 +208,13 @@ public sealed class ToolsCommandTests : IDisposable
         catch (UnauthorizedAccessException)
         {
         }
+    }
+
+    private sealed class NoNetworkHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException($"No network in this test: {request.RequestUri}");
     }
 }

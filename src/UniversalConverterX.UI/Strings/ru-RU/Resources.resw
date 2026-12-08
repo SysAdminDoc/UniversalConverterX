@@ -2349,6 +2349,9 @@
   <data name="Code_69194CFE6C47EC0094E7" xml:space="preserve">
     <value>Найдено моделей: {0}. Для видео быстрее всего работает realesr-animevideov3.</value>
   </data>
+  <data name="Code_6A338C61B1EC75B591AF" xml:space="preserve">
+    <value>{0} не публикует загрузку для Windows, которую приложение может скачать, поэтому открывается страница проекта. Если у вас есть сборка его инструментов, скопируйте её на этот ПК и выберите «Импортировать файл».</value>
+  </data>
   <data name="Code_6A9E73CF0D4214115261" xml:space="preserve">
     <value>Импортировать файл</value>
   </data>
@@ -2369,6 +2372,9 @@
   </data>
   <data name="Code_6CAAC9A94C169E784503" xml:space="preserve">
     <value>Добавить в очередь упаковки</value>
+  </data>
+  <data name="Code_6D1947DBBDDA4E509CD8" xml:space="preserve">
+    <value>Для этих инструментов нет загрузки, которую приложение может скачать. Если у вас есть сборка, используйте «Импортировать скачанные файлы»:</value>
   </data>
   <data name="Code_6D72507DE0CEF05DEEC0" xml:space="preserve">
     <value>Создать пресет</value>
@@ -2586,6 +2592,9 @@
   <data name="Code_83F88FEF6E00152E9628" xml:space="preserve">
     <value>Сбросить настройки до значений по умолчанию? Ваши файлы и установленные инструменты не изменятся.</value>
   </data>
+  <data name="Code_840C55C4EB20D87BC7E9" xml:space="preserve">
+    <value>У этих инструментов есть собственный установщик. Запустите его со страницы, и приложение затем найдёт инструмент:</value>
+  </data>
   <data name="Code_849DF5C9C0457311E9E9" xml:space="preserve">
     <value>Завершено с ошибками</value>
   </data>
@@ -2618,6 +2627,9 @@
   </data>
   <data name="Code_86F866B312F07D004CDB" xml:space="preserve">
     <value>Не удалось импортировать файл: {0}</value>
+  </data>
+  <data name="Code_8760765E7E66C80F8D2C" xml:space="preserve">
+    <value>Конвертер изображений HEIC/HEIF</value>
   </data>
   <data name="Code_876C1503459F651557FF" xml:space="preserve">
     <value>Готово — шрифтов: {0} -&gt; .{1}.</value>
@@ -2748,6 +2760,9 @@
   <data name="Code_92FE86F1D5C3B103AFF0" xml:space="preserve">
     <value>{0} — входных файлов: {1}, код выхода: {2}.</value>
   </data>
+  <data name="Code_931F74048443DAF2DCCD" xml:space="preserve">
+    <value>Высококачественный рендерер SVG</value>
+  </data>
   <data name="Code_942087CC2D41E01304B7" xml:space="preserve">
     <value>Повторить</value>
   </data>
@@ -2762,6 +2777,9 @@
   </data>
   <data name="Code_9609BEDB42F82DA19F5B" xml:space="preserve">
     <value>Приблизительный расчёт VMAF на прокси-копиях 480p...</value>
+  </data>
+  <data name="Code_9638FC5D458EBF9BFFA4" xml:space="preserve">
+    <value>Не установлено, загрузка недоступна • {0}</value>
   </data>
   <data name="Code_9699394C50806FCE0F6C" xml:space="preserve">
     <value>Версия {0}</value>
@@ -2798,6 +2816,9 @@
   </data>
   <data name="Code_99ED9ECF444DF694F52B" xml:space="preserve">
     <value>Восстановление {0} через SeedVR2 в {1}p... ({2}/{3})</value>
+  </data>
+  <data name="Code_9B01348EA002B5A07C2B" xml:space="preserve">
+    <value>Кодер/декодер JPEG XL</value>
   </data>
   <data name="Code_9B107895FCB872600DB4" xml:space="preserve">
     <value>Перетащите в очередь удаления фона</value>
@@ -2897,6 +2918,9 @@
   </data>
   <data name="Code_A46BC414B151DEFD1F6B" xml:space="preserve">
     <value>Выбрать папку...</value>
+  </data>
+  <data name="Code_A56BBAC0C2303AD45108" xml:space="preserve">
+    <value>Преобразование растра в вектор</value>
   </data>
   <data name="Code_A5B0098813EAB4A55B9C" xml:space="preserve">
     <value>Перетащите файлы в область выше, чтобы увидеть подходящие пресеты.</value>
@@ -3836,6 +3860,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_FCE8EFC31EAA491F0DA7" xml:space="preserve">
     <value>В {1} сохранено глав: {0}. Точная проверка PTS пройдена.</value>
+  </data>
+  <data name="Code_FD0D35CBC6D892F52852" xml:space="preserve">
+    <value>Быстрая библиотека обработки изображений</value>
   </data>
   <data name="Code_FD3DFAB4961A490F3CCD" xml:space="preserve">
     <value>{0} - Восстановлено</value>

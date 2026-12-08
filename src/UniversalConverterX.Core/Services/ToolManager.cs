@@ -39,17 +39,23 @@ public class ToolManager : IToolManager
 
     public string GetToolPath(string toolName)
     {
-        if (!_toolDefinitions.TryGetValue(toolName.ToLowerInvariant(), out var def))
+        var id = toolName.ToLowerInvariant();
+        if (!_toolDefinitions.TryGetValue(id, out var def))
         {
             throw new ArgumentException($"Unknown tool: {toolName}", nameof(toolName));
         }
 
         var exeName = OperatingSystem.IsWindows() ? $"{def.Executable}.exe" : def.Executable;
 
-        // Check tools directory first
-        var toolPath = Path.Combine(ToolsBasePath, "bin", exeName);
+        // Check tools directory first. A tool that needs its libraries beside
+        // it installs into a folder of its own; a copy someone put in the
+        // shared bin folder still counts, as the converters run it from there.
+        var binPath = Path.Combine(ToolsBasePath, "bin", exeName);
+        var toolPath = def.OwnFolder ? Path.Combine(ToolsBasePath, id, exeName) : binPath;
         if (File.Exists(toolPath))
             return toolPath;
+        if (def.OwnFolder && File.Exists(binPath))
+            return binPath;
 
         if (_options.SearchSystemTools)
         {
@@ -207,7 +213,8 @@ public class ToolManager : IToolManager
                 ExecutableName: def.Executable,
                 IsInstalled: isInstalled,
                 SizeBytes: size,
-                Description: def.Description));
+                Description: def.Description,
+                Website: def.Website));
         }
 
         return tools;
@@ -223,21 +230,30 @@ public class ToolManager : IToolManager
         return version != null;
     }
 
+    /// <summary>
+    /// The one list of converter tools. Settings and the ucx CLI both read it,
+    /// so a tool added here shows up in both.
+    /// </summary>
     private static Dictionary<string, ToolDefinition> InitializeToolDefinitions()
     {
         return new Dictionary<string, ToolDefinition>
         {
-            ["ffmpeg"] = new("ffmpeg", "FFmpeg", "-version", "Video and audio processing"),
-            ["imagemagick"] = new("magick", "ImageMagick", "--version", "Image processing and conversion"),
-            ["pandoc"] = new("pandoc", "Pandoc", "--version", "Universal document converter"),
-            ["calibre"] = new("ebook-convert", "Calibre", "--version", "E-book conversion"),
-            ["libreoffice"] = new("soffice", "LibreOffice", "--version", "Office document conversion"),
-            ["7zip"] = new("7z", "7-Zip", "i", "Archive extraction"),
-            ["inkscape"] = new("inkscape", "Inkscape", "--version", "Vector graphics editor"),
-            ["ghostscript"] = new(OperatingSystem.IsWindows() ? "gswin64c" : "gs", "Ghostscript", "--version", "PDF and PostScript processing"),
-            ["yt-dlp"] = new("yt-dlp", "yt-dlp", "--version", "Downloader extractor and update channel"),
-            ["deno"] = new("deno", "Deno", "--version", "JavaScript runtime for full YouTube extraction"),
-            ["rife-ncnn-vulkan"] = new("rife-ncnn-vulkan", "RIFE ncnn-vulkan", "-h", "Pinned Vulkan frame-interpolation runtime"),
+            ["ffmpeg"] = new("ffmpeg", "FFmpeg", "-version", "Video and audio processing", "https://ffmpeg.org/"),
+            ["imagemagick"] = new("magick", "ImageMagick", "--version", "Image processing and conversion", "https://imagemagick.org/"),
+            ["vips"] = new("vips", "libvips", "--version", "Fast image processing library", "https://www.libvips.org/", OwnFolder: true),
+            ["libjxl"] = new("cjxl", "libjxl", "--version", "JPEG XL encoder/decoder", "https://github.com/libjxl/libjxl"),
+            ["libheif"] = new("heif-convert", "libheif", "--version", "HEIC/HEIF image converter", "https://github.com/strukturag/libheif"),
+            ["resvg"] = new("resvg", "resvg", "--version", "High-quality SVG renderer", "https://github.com/linebender/resvg"),
+            ["potrace"] = new("potrace", "Potrace", "--version", "Bitmap to vector conversion", "https://potrace.sourceforge.net/"),
+            ["pandoc"] = new("pandoc", "Pandoc", "--version", "Universal document converter", "https://pandoc.org/"),
+            ["calibre"] = new("ebook-convert", "Calibre", "--version", "E-book conversion", "https://calibre-ebook.com/"),
+            ["libreoffice"] = new("soffice", "LibreOffice", "--version", "Office document conversion", "https://www.libreoffice.org/"),
+            ["7zip"] = new("7z", "7-Zip", "i", "Archive extraction", "https://www.7-zip.org/"),
+            ["inkscape"] = new("inkscape", "Inkscape", "--version", "Vector graphics editor", "https://inkscape.org/"),
+            ["ghostscript"] = new(OperatingSystem.IsWindows() ? "gswin64c" : "gs", "Ghostscript", "--version", "PDF and PostScript processing", "https://www.ghostscript.com/"),
+            ["yt-dlp"] = new("yt-dlp", "yt-dlp", "--version", "Downloader extractor and update channel", "https://github.com/yt-dlp/yt-dlp"),
+            ["deno"] = new("deno", "Deno", "--version", "JavaScript runtime for full YouTube extraction", "https://deno.com/"),
+            ["rife-ncnn-vulkan"] = new("rife-ncnn-vulkan", "RIFE ncnn-vulkan", "-h", "Pinned Vulkan frame-interpolation runtime", "https://github.com/nihui/rife-ncnn-vulkan"),
         };
     }
 
@@ -275,6 +291,9 @@ public class ToolManager : IToolManager
                 ],
                 "gswin64c" => [
                     $@"{programFiles}\gs\gs10.02.1\bin\gswin64c.exe"
+                ],
+                "vips" => [
+                    $@"{programFiles}\vips\bin\vips.exe"
                 ],
                 _ => []
             };
@@ -333,5 +352,11 @@ public class ToolManager : IToolManager
 
     private sealed record VersionCacheEntry(string? Version, string? Stamp);
 
-    private record ToolDefinition(string Executable, string Name, string VersionArg, string Description);
+    private record ToolDefinition(
+        string Executable,
+        string Name,
+        string VersionArg,
+        string Description,
+        string Website,
+        bool OwnFolder = false);
 }

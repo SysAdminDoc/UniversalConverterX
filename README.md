@@ -113,7 +113,9 @@ winget install SysAdminDoc.UniversalConverterX
 - Optional converter tools for specialist formats
 - A compatible .NET 10.0.11 runtime for the framework-dependent shell and proxy hosts in installed packages
 
-The installer includes a pinned FFmpeg 8.1.2 build. Optional runtimes are installed from **Settings > Converter Tools** or with `ucx tools download <tool>`. Downloads supported by UCX use pinned HTTPS sources, exact sizes, and SHA-256 verification.
+The installer includes a pinned FFmpeg 8.1.2 build. Optional runtimes are installed from **Settings > Converter Tools** or with `ucx tools download <tool>`. Downloads supported by UCX use pinned HTTPS sources, exact sizes, and SHA-256 verification. `ucx tools list` shows how each tool is installed.
+
+Calibre, LibreOffice, 7-Zip, Inkscape, Ghostscript and RIFE come with their own installers, so UCX opens their download pages and finds them once they're installed. libheif doesn't publish a Windows build at all. If you have one, add it with **Import downloaded files**.
 
 ### Offline and air-gapped PCs
 

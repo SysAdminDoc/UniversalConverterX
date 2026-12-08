@@ -2349,6 +2349,9 @@
   <data name="Code_69194CFE6C47EC0094E7" xml:space="preserve">
     <value>{0} model(s) discovered. realesr-animevideov3 is fastest for video.</value>
   </data>
+  <data name="Code_6A338C61B1EC75B591AF" xml:space="preserve">
+    <value>{0} 没有发布应用可以获取的 Windows 下载，所以这里打开的是项目页面。如果你有它的工具构建，请复制到这台电脑上，然后选择“导入文件”。</value>
+  </data>
   <data name="Code_6A9E73CF0D4214115261" xml:space="preserve">
     <value>导入文件</value>
   </data>
@@ -2369,6 +2372,9 @@
   </data>
   <data name="Code_6CAAC9A94C169E784503" xml:space="preserve">
     <value>Add to pack queue</value>
+  </data>
+  <data name="Code_6D1947DBBDDA4E509CD8" xml:space="preserve">
+    <value>以下工具没有应用可以获取的下载。如果你有构建，请使用“导入已下载的文件”：</value>
   </data>
   <data name="Code_6D72507DE0CEF05DEEC0" xml:space="preserve">
     <value>Create preset</value>
@@ -2586,6 +2592,9 @@
   <data name="Code_83F88FEF6E00152E9628" xml:space="preserve">
     <value>Reset preferences to their default values? Your files and installed tools are not changed.</value>
   </data>
+  <data name="Code_840C55C4EB20D87BC7E9" xml:space="preserve">
+    <value>以下工具自带安装程序。从页面运行安装程序后，应用会自动找到该工具：</value>
+  </data>
   <data name="Code_849DF5C9C0457311E9E9" xml:space="preserve">
     <value>Completed with errors</value>
   </data>
@@ -2618,6 +2627,9 @@
   </data>
   <data name="Code_86F866B312F07D004CDB" xml:space="preserve">
     <value>无法导入该文件：{0}</value>
+  </data>
+  <data name="Code_8760765E7E66C80F8D2C" xml:space="preserve">
+    <value>HEIC/HEIF 图像转换器</value>
   </data>
   <data name="Code_876C1503459F651557FF" xml:space="preserve">
     <value>Done -- {0} font(s) -&gt; .{1}.</value>
@@ -2748,6 +2760,9 @@
   <data name="Code_92FE86F1D5C3B103AFF0" xml:space="preserve">
     <value>{0} -- {1} input(s), exit {2}.</value>
   </data>
+  <data name="Code_931F74048443DAF2DCCD" xml:space="preserve">
+    <value>高质量 SVG 渲染器</value>
+  </data>
   <data name="Code_942087CC2D41E01304B7" xml:space="preserve">
     <value>Retry</value>
   </data>
@@ -2762,6 +2777,9 @@
   </data>
   <data name="Code_9609BEDB42F82DA19F5B" xml:space="preserve">
     <value>Running approximate VMAF on 480p proxies...</value>
+  </data>
+  <data name="Code_9638FC5D458EBF9BFFA4" xml:space="preserve">
+    <value>未安装，没有可用的下载 • {0}</value>
   </data>
   <data name="Code_9699394C50806FCE0F6C" xml:space="preserve">
     <value>Version {0}</value>
@@ -2798,6 +2816,9 @@
   </data>
   <data name="Code_99ED9ECF444DF694F52B" xml:space="preserve">
     <value>Restoring {0} with SeedVR2 at {1}p... ({2}/{3})</value>
+  </data>
+  <data name="Code_9B01348EA002B5A07C2B" xml:space="preserve">
+    <value>JPEG XL 编码器/解码器</value>
   </data>
   <data name="Code_9B107895FCB872600DB4" xml:space="preserve">
     <value>Drop into background removal queue</value>
@@ -2897,6 +2918,9 @@
   </data>
   <data name="Code_A46BC414B151DEFD1F6B" xml:space="preserve">
     <value>Pick folder...</value>
+  </data>
+  <data name="Code_A56BBAC0C2303AD45108" xml:space="preserve">
+    <value>位图转矢量</value>
   </data>
   <data name="Code_A5B0098813EAB4A55B9C" xml:space="preserve">
     <value>Drop files above to see matching presets.</value>
@@ -3836,6 +3860,9 @@ SHA-256: {0}</value>
   </data>
   <data name="Code_FCE8EFC31EAA491F0DA7" xml:space="preserve">
     <value>Saved {0} chapter(s) to {1}; exact PTS verification passed.</value>
+  </data>
+  <data name="Code_FD0D35CBC6D892F52852" xml:space="preserve">
+    <value>快速图像处理库</value>
   </data>
   <data name="Code_FD3DFAB4961A490F3CCD" xml:space="preserve">
     <value>{0} - Restored</value>

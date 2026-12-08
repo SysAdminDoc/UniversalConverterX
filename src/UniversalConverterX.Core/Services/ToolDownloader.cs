@@ -82,7 +82,9 @@ public class ToolDownloader : IToolDownloader
                 Success: false,
                 ToolName: toolName,
                 Version: null,
-                ErrorMessage: $"Unknown tool: {toolName}");
+                ErrorMessage: ManualInstallPages.TryGetValue(toolName, out var installerPage)
+                    ? $"{toolName} comes with its own installer. Get it from {installerPage}"
+                    : $"Unknown tool: {toolName}");
         }
 
         try
@@ -96,7 +98,8 @@ public class ToolDownloader : IToolDownloader
                     Success: false,
                     ToolName: toolName,
                     Version: null,
-                    ErrorMessage: $"No download available for {toolName} on {_platform}-{_architecture}");
+                    ErrorMessage: $"No download available for {toolName} on {_platform}-{_architecture}" +
+                        (downloadInfo.DownloadPageUrl is null ? "" : $". Its page is {downloadInfo.DownloadPageUrl}"));
             }
 
             _logger?.LogDebug("Download URL: {Url}", resolved.Url);
@@ -107,10 +110,15 @@ public class ToolDownloader : IToolDownloader
 
             try
             {
-                // Download the file
+                // Download the file. A pinned size is also the cap, so a
+                // larger body stops at that size instead of the general limit.
                 var downloadPath = Path.Combine(tempDir, GetFilenameFromUrl(resolved.Url));
                 var maxBytes = downloadInfo.MaxDownloadBytes ?? DefaultMaxDownloadBytes;
+                var expectedSize = GetPinnedSize(downloadInfo, resolved.Url);
+                if (expectedSize is > 0 && expectedSize < maxBytes)
+                    maxBytes = expectedSize.Value;
                 await DownloadFileAsync(resolved.Url, downloadPath, maxBytes, progress, cancellationToken);
+                CheckPinnedSize(downloadInfo, downloadPath, expectedSize);
 
                 var configuredChecksumValue = GetConfiguredChecksumValue(downloadInfo);
                 var configuredChecksum = NormalizeSha256(configuredChecksumValue);
@@ -134,7 +142,7 @@ public class ToolDownloader : IToolDownloader
                     }
                 }
 
-                var installPath = Path.Combine(_options.ToolsBasePath, "bin");
+                var installPath = GetInstallFolder(downloadInfo);
                 var stagePath = Path.Combine(tempDir, "stage");
                 await ExtractAndInstallAsync(downloadPath, stagePath, downloadInfo, cancellationToken);
                 await VerifyStagedReleaseAsync(stagePath, downloadInfo, resolved, cancellationToken);
@@ -302,7 +310,7 @@ public class ToolDownloader : IToolDownloader
             return BuildOfflineSource(downloadInfo);
 
         return ManualInstallPages.TryGetValue(toolName, out var page)
-            ? new ToolOfflineSource(toolName, null, page, null, null, null, CanImport: false)
+            ? new ToolOfflineSource(toolName, null, page, null, null, null, CanImport: false, CanDownload: false)
             : null;
     }
 
@@ -397,6 +405,16 @@ public class ToolDownloader : IToolDownloader
             if (length > maxBytes)
                 return Failed($"{Path.GetFileName(filePath)} is {length:N0} bytes, over the {maxBytes:N0}-byte limit for {toolName}.");
 
+            var pinnedSize = GetPinnedSize(downloadInfo, GetPlatformValue(downloadInfo.PlatformUrls));
+            if (pinnedSize is not null && length != pinnedSize)
+            {
+                var expectedName = BuildOfflineSource(downloadInfo)?.FileName;
+                return Failed(
+                    $"{Path.GetFileName(filePath)} is not the {toolName} file this version expects" +
+                    (expectedName is null ? "" : $" ({expectedName})") +
+                    $". It is {length:N0} bytes, and that file is {pinnedSize:N0}.");
+            }
+
             var configuredChecksumValue = GetConfiguredChecksumValue(downloadInfo);
             var pinnedChecksum = NormalizeSha256(configuredChecksumValue);
             if (!string.IsNullOrWhiteSpace(configuredChecksumValue) && pinnedChecksum is null)
@@ -426,7 +444,7 @@ public class ToolDownloader : IToolDownloader
                 File.Copy(filePath, sourcePath, overwrite: true);
             }
 
-            var installPath = Path.Combine(_options.ToolsBasePath, "bin");
+            var installPath = GetInstallFolder(downloadInfo);
             var stagePath = Path.Combine(workPath, "stage");
             await ExtractAndInstallAsync(sourcePath, stagePath, downloadInfo, cancellationToken, scratchRoot: workPath)
                 .ConfigureAwait(false);
@@ -505,7 +523,8 @@ public class ToolDownloader : IToolDownloader
                 GetFilenameFromUrl(pinnedUrl),
                 sha256,
                 info.LatestVersion,
-                CanImport: true);
+                CanImport: true,
+                SizeBytes: GetPinnedSize(info, pinnedUrl));
         }
 
         if (releasePage is not null)
@@ -537,13 +556,54 @@ public class ToolDownloader : IToolDownloader
                 CanImport: true);
         }
 
+        // Nothing to fetch: only the project's page, and a build from
+        // elsewhere can still be imported.
         return string.IsNullOrEmpty(info.DownloadPageUrl)
             ? null
-            : new ToolOfflineSource(info.ToolName, null, info.DownloadPageUrl, null, sha256, info.LatestVersion, CanImport: true);
+            : new ToolOfflineSource(info.ToolName, null, info.DownloadPageUrl, null, sha256, info.LatestVersion, CanImport: true, CanDownload: false);
     }
 
     private static string GetExecutableFileName(ToolDownloadInfo info) =>
         info.ExecutableName + (OperatingSystem.IsWindows() ? ".exe" : "");
+
+    // Where a tool's files go: the shared bin folder, or a folder of its own
+    // for a tool that needs its libraries and modules beside it.
+    private string GetInstallFolder(ToolDownloadInfo info) =>
+        Path.Combine(_options.ToolsBasePath, info.InstallAsFolder ? info.ToolName : "bin");
+
+    /// <summary>
+    /// The byte size pinned for <paramref name="url"/>, when that URL is the
+    /// file pinned for this platform. A file resolved some other way has no
+    /// size to hold it to.
+    /// </summary>
+    private static long? GetPinnedSize(ToolDownloadInfo info, string? url)
+    {
+        if (info.ExpectedSizes is null || info.PlatformUrls is null || string.IsNullOrEmpty(url))
+            return null;
+
+        foreach (var key in new[] { $"{_platform}-{_architecture}", _platform })
+        {
+            if (info.PlatformUrls.TryGetValue(key, out var pinnedUrl)
+                && string.Equals(pinnedUrl, url, StringComparison.Ordinal)
+                && info.ExpectedSizes.TryGetValue(key, out var size))
+            {
+                return size;
+            }
+        }
+
+        return null;
+    }
+
+    private static void CheckPinnedSize(ToolDownloadInfo info, string path, long? expectedSize)
+    {
+        if (expectedSize is null)
+            return;
+
+        var length = new FileInfo(path).Length;
+        if (length != expectedSize)
+            throw new InvalidDataException(
+                $"The {info.ToolName} download is {length:N0} bytes, but the file this version expects is {expectedSize:N0}.");
+    }
 
     // "yt-dlp (1).exe" -> "yt-dlp.exe": the copy number a browser adds when the
     // name is already taken in the downloads folder.
@@ -663,6 +723,16 @@ public class ToolDownloader : IToolDownloader
 
         var extension = Path.GetExtension(archivePath).ToLowerInvariant();
 
+        if (downloadInfo.InstallAsFolder)
+        {
+            if (extension != ".zip")
+                throw new NotSupportedException(
+                    $"{downloadInfo.ToolName} installs as a whole folder and needs its .zip file, not '{extension}'.");
+
+            ExtractZipFolder(archivePath, installPath, downloadInfo, cancellationToken);
+            return;
+        }
+
         switch (extension)
         {
             case ".zip":
@@ -674,6 +744,9 @@ public class ToolDownloader : IToolDownloader
                 break;
             case ".xz" when archivePath.EndsWith(".tar.xz", StringComparison.OrdinalIgnoreCase):
                 await ExtractTarXzAsync(archivePath, installPath, downloadInfo, scratchRoot, cancellationToken);
+                break;
+            case ".lz" when archivePath.EndsWith(".tar.lz", StringComparison.OrdinalIgnoreCase):
+                await ExtractTarAsync(archivePath, installPath, downloadInfo, ["--lzip", "-xf"], "tar.lz", scratchRoot, cancellationToken);
                 break;
             case ".7z":
                 await Extract7zAsync(archivePath, installPath, downloadInfo, scratchRoot, cancellationToken);
@@ -727,6 +800,43 @@ public class ToolDownloader : IToolDownloader
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// Unpacks the folder that holds the executable, with everything beside
+    /// and below it (libraries, loader modules), keeping its layout. The rest
+    /// of the archive (headers, docs) is left out. Every entry is checked to
+    /// land inside <paramref name="installPath"/>.
+    /// </summary>
+    private static void ExtractZipFolder(
+        string zipPath,
+        string installPath,
+        ToolDownloadInfo downloadInfo,
+        CancellationToken cancellationToken)
+    {
+        using var archive = ZipFile.OpenRead(zipPath);
+        var exeName = GetExecutableFileName(downloadInfo);
+        var exeEntry = archive.Entries
+            .Where(entry => entry.Name.Equals(exeName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(entry => entry.FullName.Count(character => character is '/' or '\\'))
+            .FirstOrDefault()
+            ?? throw new InvalidDataException($"Archive did not contain {downloadInfo.ExecutableName}.");
+
+        var prefix = exeEntry.FullName[..^exeEntry.Name.Length];
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(installPath)) + Path.DirectorySeparatorChar;
+        foreach (var entry in archive.Entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrEmpty(entry.Name) || !entry.FullName.StartsWith(prefix, StringComparison.Ordinal))
+                continue;
+
+            var destination = Path.GetFullPath(Path.Combine(root, entry.FullName[prefix.Length..]));
+            if (!destination.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Archive entry '{entry.FullName}' points outside the install folder.");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            entry.ExtractToFile(destination, overwrite: true);
+        }
+    }
+
     private async Task ExtractTarGzAsync(
         string tarGzPath,
         string installPath,
@@ -734,7 +844,7 @@ public class ToolDownloader : IToolDownloader
         string scratchRoot,
         CancellationToken cancellationToken)
     {
-        await ExtractTarAsync(tarGzPath, installPath, downloadInfo, "-xzf", "tar.gz", scratchRoot, cancellationToken);
+        await ExtractTarAsync(tarGzPath, installPath, downloadInfo, ["-xzf"], "tar.gz", scratchRoot, cancellationToken);
     }
 
     private async Task ExtractTarXzAsync(
@@ -744,14 +854,14 @@ public class ToolDownloader : IToolDownloader
         string scratchRoot,
         CancellationToken cancellationToken)
     {
-        await ExtractTarAsync(tarXzPath, installPath, downloadInfo, "-xJf", "tar.xz", scratchRoot, cancellationToken);
+        await ExtractTarAsync(tarXzPath, installPath, downloadInfo, ["-xJf"], "tar.xz", scratchRoot, cancellationToken);
     }
 
     private async Task ExtractTarAsync(
         string archivePath,
         string installPath,
         ToolDownloadInfo downloadInfo,
-        string tarExtractFlag,
+        string[] tarExtractFlags,
         string archiveLabel,
         string scratchRoot,
         CancellationToken cancellationToken)
@@ -771,7 +881,8 @@ public class ToolDownloader : IToolDownloader
                     RedirectStandardError = true,
                     CreateNoWindow = true
                 };
-                startInfo.ArgumentList.Add(tarExtractFlag);
+                foreach (var flag in tarExtractFlags)
+                    startInfo.ArgumentList.Add(flag);
                 startInfo.ArgumentList.Add(archivePath);
                 startInfo.ArgumentList.Add("-C");
                 startInfo.ArgumentList.Add(tempExtract);
@@ -784,7 +895,13 @@ public class ToolDownloader : IToolDownloader
                 await process.WaitForExitAsync(cancellationToken);
                 var error = await errorTask;
                 if (process.ExitCode != 0)
-                    throw new InvalidOperationException($"tar exited with code {process.ExitCode}: {error.Trim()}");
+                {
+                    // GNU tar hands .lz files to the separate lzip program,
+                    // which many systems don't have installed.
+                    throw new InvalidOperationException(archiveLabel == "tar.lz"
+                        ? $"tar could not open the .tar.lz file ({error.Trim()}). Install lzip (on Debian or Ubuntu: sudo apt install lzip) and try again."
+                        : $"tar exited with code {process.ExitCode}: {error.Trim()}");
+                }
 
                 var copied = CopyExtractedToolFiles(tempExtract, installPath, downloadInfo);
                 if (copied == 0)
@@ -961,6 +1078,13 @@ public class ToolDownloader : IToolDownloader
         string toolName,
         CancellationToken cancellationToken)
     {
+        if (downloadInfo.InstallAsFolder)
+        {
+            await PromoteStagedFolderAsync(stagePath, installPath, downloadInfo, toolName, cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
+
         var stagedFiles = GetStagedInstallFiles(stagePath, downloadInfo).ToList();
         if (stagedFiles.Count == 0)
             throw new InvalidDataException($"Archive did not contain {downloadInfo.ExecutableName}.");
@@ -1002,6 +1126,99 @@ public class ToolDownloader : IToolDownloader
         {
             RestoreRollback(backups, installed);
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Swaps a tool's whole folder for the staged one. The staged copy is
+    /// first brought next to the target, so the swap is two renames on one
+    /// drive, and the old folder goes to tools/rollback. If the new folder
+    /// can't be put in place the old one goes back.
+    /// </summary>
+    private async Task PromoteStagedFolderAsync(
+        string stagePath,
+        string installPath,
+        ToolDownloadInfo downloadInfo,
+        string toolName,
+        CancellationToken cancellationToken)
+    {
+        if (!File.Exists(Path.Combine(stagePath, GetExecutableFileName(downloadInfo))))
+            throw new InvalidDataException($"Archive did not contain {downloadInfo.ExecutableName}.");
+
+        var incoming = Path.Combine(_options.ToolsBasePath, $".install-{Guid.NewGuid():N}");
+        var rollbackRoot = Path.Combine(
+            _options.ToolsBasePath,
+            "rollback",
+            toolName,
+            DateTime.UtcNow.ToString("yyyyMMddHHmmssfff"));
+        string? backup = null;
+        try
+        {
+            try
+            {
+                Directory.Move(stagePath, incoming);
+            }
+            catch (IOException)
+            {
+                // The stage is on another drive or mount (a download in the
+                // temp folder), and a rename can't cross that.
+                CopyDirectory(stagePath, incoming, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Directory.Exists(installPath))
+            {
+                Directory.CreateDirectory(rollbackRoot);
+                backup = Path.Combine(rollbackRoot, Path.GetFileName(installPath));
+                Directory.Move(installPath, backup);
+            }
+
+            Directory.Move(incoming, installPath);
+            if (backup is not null)
+            {
+                await WriteRollbackManifestAsync(
+                    rollbackRoot,
+                    toolName,
+                    [new RollbackFile(Path.GetFileName(installPath), backup, installPath)],
+                    cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            if (backup is not null && Directory.Exists(backup) && !Directory.Exists(installPath))
+            {
+                try { Directory.Move(backup, installPath); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _logger?.LogError(ex, "Could not put {Tool} back from {Backup}", toolName, backup);
+                }
+            }
+
+            throw;
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(incoming))
+                    Directory.Delete(incoming, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger?.LogWarning(ex, "Could not remove the install work folder {Path}", incoming);
+            }
+        }
+    }
+
+    private static void CopyDirectory(string source, string destination, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var target = Path.Combine(destination, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target, overwrite: true);
         }
     }
 
@@ -1313,7 +1530,12 @@ public class ToolDownloader : IToolDownloader
         var tarball = lowerName.EndsWith(".tar.gz", StringComparison.Ordinal)
             || lowerName.EndsWith(".tgz", StringComparison.Ordinal)
             || lowerName.EndsWith(".tar.xz", StringComparison.Ordinal);
-        return tarball && platform != "windows" ? 1 : -1;
+        if (tarball)
+            return platform != "windows" ? 1 : -1;
+
+        // tar opens .tar.lz only through the lzip program, so another kind of
+        // file is preferred when the release has one.
+        return lowerName.EndsWith(".tar.lz", StringComparison.Ordinal) && platform != "windows" ? 3 : -1;
     }
 
     private static bool ContainsAny(string value, params string[] tokens) =>
@@ -1466,8 +1688,7 @@ public class ToolDownloader : IToolDownloader
         if (!_toolDownloadInfo.TryGetValue(toolName, out var info))
             return "";
 
-        var exeName = info.ExecutableName + (OperatingSystem.IsWindows() ? ".exe" : "");
-        return Path.Combine(_options.ToolsBasePath, "bin", exeName);
+        return Path.Combine(GetInstallFolder(info), GetExecutableFileName(info));
     }
 
     private static async Task<string> ComputeFileChecksumAsync(string filePath, CancellationToken cancellationToken)
@@ -1636,9 +1857,34 @@ public class ToolDownloader : IToolDownloader
             {
                 ToolName = "vips",
                 ExecutableName = "vips",
-                GitHubRepo = "libvips/libvips",
+                // libvips' own releases are source only. Its Windows builds
+                // come from build-win64-mxe, and the "all" build is the one
+                // with the loaders the converter claims (JPEG XL, PDF, OpenEXR,
+                // FITS, RAW, HEIF). Those are DLLs and modules that have to sit
+                // beside vips.exe, so it gets a folder of its own. Held on the
+                // 8.18 line: ToolVersionPolicy blocks 8.19.0 for CVE-2026-3281.
+                GitHubRepo = "libvips/build-win64-mxe",
+                DownloadPageUrl = "https://www.libvips.org/install.html",
                 VersionArg = "--version",
+                LatestVersion = "8.18.8",
                 Description = "Fast image processing library",
+                PlatformUrls = new Dictionary<string, string>
+                {
+                    ["windows-x64"] = "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.8/vips-dev-x64-all-8.18.8.zip",
+                    ["windows-arm64"] = "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.8/vips-dev-arm64-all-8.18.8.zip",
+                },
+                ExpectedChecksums = new Dictionary<string, string>
+                {
+                    ["windows-x64"] = "c80b24bda79039d17407d2fd8235044e99b9534995e8bffa7488e1c25dd07c30",
+                    ["windows-arm64"] = "19de43ce4b7909567a2bdf39bea5e29a5e4ad2e3f88d7772525a35cc947c6e48",
+                },
+                ExpectedSizes = new Dictionary<string, long>
+                {
+                    ["windows-x64"] = 19_877_150,
+                    ["windows-arm64"] = 18_027_120,
+                },
+                RequireChecksum = true,
+                InstallAsFolder = true,
                 MaxDownloadBytes = 256L * 1024 * 1024
             },
             ["libjxl"] = new ToolDownloadInfo
@@ -1839,6 +2085,8 @@ public interface IToolDownloader
 /// <param name="Sha256">Checksum the app holds the file to, when it pins one.</param>
 /// <param name="Version">Version the app pins, when it pins one.</param>
 /// <param name="CanImport">True when the app can install the downloaded file itself.</param>
+/// <param name="CanDownload">False when the app has nothing it can fetch for this tool: it comes as an installer, or no build is published.</param>
+/// <param name="SizeBytes">Exact size of the file, when the app pins one.</param>
 public sealed record ToolOfflineSource(
     string ToolName,
     string? DownloadUrl,
@@ -1846,7 +2094,9 @@ public sealed record ToolOfflineSource(
     string? FileName,
     string? Sha256,
     string? Version,
-    bool CanImport)
+    bool CanImport,
+    bool CanDownload = true,
+    long? SizeBytes = null)
 {
     /// <summary>The link to show and encode: the file when known, else the page.</summary>
     public string Link => DownloadUrl ?? PageUrl;
@@ -1889,6 +2139,20 @@ public class ToolDownloadInfo
     public string[]? AdditionalFiles { get; set; }
     public Dictionary<string, string>? AssetNames { get; set; }
     public bool RequireReleaseVersionMatch { get; set; }
+
+    /// <summary>
+    /// Exact byte size of each file in <see cref="PlatformUrls"/>, by the same
+    /// platform key. A download or import of another size is refused.
+    /// </summary>
+    public Dictionary<string, long>? ExpectedSizes { get; set; }
+
+    /// <summary>
+    /// Installs the archive folder that holds the executable, with everything
+    /// beside it, as tools/&lt;ToolName&gt;/ instead of copying single files
+    /// into tools/bin. For tools that load DLLs and modules from their own
+    /// folder.
+    /// </summary>
+    public bool InstallAsFolder { get; set; }
 
     /// <summary>
     /// Page a person can open to get the tool by hand, when the release page
