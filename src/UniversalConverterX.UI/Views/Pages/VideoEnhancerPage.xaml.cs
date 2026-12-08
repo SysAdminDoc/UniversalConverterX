@@ -410,6 +410,7 @@ public sealed partial class VideoEnhancerPage : Page
         GetAnime4KShadersOfflineButton.IsEnabled = false;
         Anime4KStatus.Text = AppLocalizer.Get("Downloading pinned Anime4K shaders...");
         UpdateUi();
+        string? failure = null;
         try
         {
             var progress = new Progress<SidecarProgress>(value =>
@@ -423,9 +424,9 @@ public sealed partial class VideoEnhancerPage : Page
                 progress,
                 ct: CancellationToken.None,
                 silenceTimeout: TimeSpan.FromMinutes(5));
-            Anime4KStatus.Text = result.Success
-                ? AppLocalizer.Get("Shader pack installed; checking mpv...")
-                : AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? "Unknown error"}");
+            if (!result.Success)
+                failure = AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? "Unknown error"}");
+            Anime4KStatus.Text = failure ?? AppLocalizer.Get("Shader pack installed; checking mpv...");
         }
         finally
         {
@@ -434,6 +435,11 @@ public sealed partial class VideoEnhancerPage : Page
             GetAnime4KShadersOfflineButton.IsEnabled = true;
         }
         await RefreshAnime4KStatusAsync();
+
+        // The refresh rewrites the status line, so a failure goes back on top
+        // and stays until the next action.
+        if (failure is not null)
+            Anime4KStatus.Text = failure;
     }
 
     private async Task RefreshRifeStatusAsync()

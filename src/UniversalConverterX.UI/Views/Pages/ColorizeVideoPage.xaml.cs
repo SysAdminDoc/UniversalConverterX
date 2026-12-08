@@ -113,6 +113,7 @@ public sealed partial class ColorizeVideoPage : Page
         DownloadModelButton.IsEnabled = false;
         ColorizeButton.IsEnabled = false;
         ModelStatus.Text = AppLocalizer.Get("Downloading model…");
+        string? failure = null;
         try
         {
             var progress = new Progress<SidecarProgress>(p => DispatcherQueue.TryEnqueue(() =>
@@ -122,13 +123,21 @@ public sealed partial class ColorizeVideoPage : Page
                 progress, ct: CancellationToken.None,
                 silenceTimeout: TimeSpan.FromHours(1));
             if (!result.Success)
-                ModelStatus.Text = AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? result.ErrorCode}. Set UCX_COLORIZE_MODEL_URL to a mirror if the source is unavailable.");
+            {
+                failure = AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? result.ErrorCode}. Set UCX_COLORIZE_MODEL_URL to a mirror if the source is unavailable.");
+                ModelStatus.Text = failure;
+            }
         }
         finally
         {
             _viewModel.IsBusy = false;
             await RefreshModelStatusAsync();
         }
+
+        // The refresh rewrites the status line, so a failure goes back on top
+        // and stays until the next action.
+        if (failure is not null)
+            ModelStatus.Text = failure;
     }
 
     private async void GetModelOffline_Click(object sender, RoutedEventArgs e)

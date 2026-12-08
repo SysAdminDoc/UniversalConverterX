@@ -108,6 +108,7 @@ public sealed partial class BackgroundRemoverPage : Page
         DownloadModelButton.IsEnabled = false;
         ModelStatus.Text = AppLocalizer.Get("Downloading and verifying model…");
         UpdateUi();
+        string? failure = null;
         try
         {
             var progress = new Progress<SidecarProgress>(p => DispatcherQueue.TryEnqueue(() =>
@@ -116,13 +117,21 @@ public sealed partial class BackgroundRemoverPage : Page
                 "alphacut", ["--download-model", "u2net_human_seg", "--accept-license"],
                 progress, ct: CancellationToken.None, silenceTimeout: TimeSpan.FromHours(1));
             if (!result.Success)
-                ModelStatus.Text = AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? result.ErrorCode}.");
+            {
+                failure = AppLocalizer.Format($"Download failed: {result.ErrorMessage ?? result.ErrorCode}.");
+                ModelStatus.Text = failure;
+            }
         }
         finally
         {
             _modelBusy = false;
             await RefreshModelStatusAsync();
         }
+
+        // The refresh rewrites the status line, so a failure goes back on top
+        // and stays until the next action.
+        if (failure is not null)
+            ModelStatus.Text = failure;
     }
 
     private async void GetModelOffline_Click(object sender, RoutedEventArgs e)
