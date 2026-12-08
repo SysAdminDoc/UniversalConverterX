@@ -25,7 +25,7 @@ public sealed class SpectreMarkupContractTests
         var source = ReadSource("src", "UniversalConverterX.Console", "Commands", "ToolsCommand.cs");
 
         source.Should().Contain("Markup.Escape(version)");
-        source.Should().Contain("Markup.Escape(TruncatePath(path!, 40))");
+        source.Should().Contain("Markup.Escape(TruncatePath(path, 40))");
         source.Should().Contain("Markup.Escape(toolsPath)");
         source.Should().Contain("Markup.Escape(result.ErrorMessage ?? \"unknown error\")");
     }

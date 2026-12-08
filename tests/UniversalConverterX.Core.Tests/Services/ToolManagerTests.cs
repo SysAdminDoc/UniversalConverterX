@@ -82,12 +82,28 @@ public class ToolManagerTests
     {
         // VipsConverter runs a vips.exe left in tools/bin, so Settings and
         // `ucx tools check` must not call it missing.
+        // Its own tools folder: a vips.exe left in the shared one would answer
+        // for every other test that expects the tools/vips default.
+        var toolsPath = Path.Combine(Path.GetTempPath(), "ucx-test-tools-vipsbin", Guid.NewGuid().ToString("N"));
         var exeName = OperatingSystem.IsWindows() ? "vips.exe" : "vips";
-        var binDir = Path.Combine(_toolsBasePath, "bin");
-        Directory.CreateDirectory(binDir);
-        File.WriteAllText(Path.Combine(binDir, exeName), "fake");
+        var binDir = Path.Combine(toolsPath, "bin");
+        try
+        {
+            Directory.CreateDirectory(binDir);
+            File.WriteAllText(Path.Combine(binDir, exeName), "fake");
+            var manager = new ToolManager(Options.Create(new ConverterXOptions
+            {
+                ToolsBasePath = toolsPath,
+                SearchSystemTools = false,
+            }), _loggerMock.Object);
 
-        _toolManager.GetToolPath("vips").Should().Be(Path.Combine(binDir, exeName));
+            manager.GetToolPath("vips").Should().Be(Path.Combine(binDir, exeName));
+        }
+        finally
+        {
+            if (Directory.Exists(toolsPath))
+                Directory.Delete(toolsPath, recursive: true);
+        }
     }
 
     [Fact]
