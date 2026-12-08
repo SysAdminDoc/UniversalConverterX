@@ -271,14 +271,17 @@ public sealed class ProcessContainmentTests
         // `ping -n` rather than `timeout`, which refuses to run at all when
         // stdin is redirected and would let this test pass without the job ever
         // killing anything. cmd is the child; ping is the grandchild, which is
-        // the process an orphan-leak would actually strand.
+        // the process an orphan-leak would actually strand. cmd waits on stdin
+        // (`set /p`) until the job holds it: a grandchild started before the
+        // assignment is outside the job, and on a loaded PC cmd got there first.
         var priorGrandchildren = LivePingProcessIds();
         using var process = Process.Start(new ProcessStartInfo
         {
             FileName = "cmd.exe",
-            Arguments = "/c ping -n 200 127.0.0.1",
+            Arguments = "/c \"set /p UCX_GO= & ping -n 200 127.0.0.1\"",
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
         });
         process.Should().NotBeNull();
@@ -288,6 +291,8 @@ public sealed class ProcessContainmentTests
         try
         {
             containment.TryAssign(process!.Handle).Should().BeTrue(containment.FailureReason);
+            process.StandardInput.WriteLine("go");
+            process.StandardInput.Flush();
 
             // The tree must be genuinely alive before the job closes, otherwise
             // the assertions below would hold for a process that died on its own.
